@@ -6,7 +6,7 @@ A small browser game about keeping a lighthouse. You have the chart; the ships d
 
 No installation, no build step and no libraries: plain HTML, CSS and JavaScript.
 
-![Title screen](docs/title.jpg)
+![Title screen, with the four levels](docs/title.jpg)
 
 ## Play
 
@@ -84,6 +84,8 @@ With **Hold**, the lamp is dark until you hold it lit, and any ship the light to
 The tank is the same size as on other levels and fills at the same speed, so light only what needs it. If it runs dry the lamp goes out, and you can light it again at any time with whatever has filled so far.
 
 With **Switch**, the lamp stays on or off until you change it: press F, click the mouse wheel, or use the **Lamp off** button. It burns at the same rates, but the tank is half as big again and fills three times as fast. You turn the ships yourself, as on the other levels, but only while the lamp is on.
+
+![Saturday on Nightmare, with fourteen ships at sea and the lamp button on the right](docs/nightmare.jpg)
 
 There is also **The long watch**, an endless mode that ends after three wrecks.
 
