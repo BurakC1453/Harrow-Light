@@ -2,11 +2,15 @@
 
 A small browser game about keeping a lighthouse. You have the chart; the ships don't. Sweep the lamp across the dark, click the ships in danger, and bring everyone home over seven nights.
 
+**[Play online](https://burakc1453.github.io/Harrow-Light/)**
+
 No installation, no build step and no libraries: plain HTML, CSS and JavaScript.
 
 ![Title screen](docs/title.jpg)
 
 ## Play
+
+Play it [in your browser](https://burakc1453.github.io/Harrow-Light/), or run your own copy:
 
 1. Download or clone this repository.
 2. Open `index.html` in a modern browser.
