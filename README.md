@@ -69,7 +69,7 @@ Pick a level on the title screen, or on the long watch's own screen. Every night
 | Normal | 1× | 15 |
 | Hard | 2× | 29 |
 | Impossible | 3× | 43 |
-| Nightmare | 3× | 43 |
+| Nightmare | 4× | 57 |
 
 **Nightmare** plays differently, and comes in two kinds with separate progress: **Hold** and **Switch**.
 
@@ -123,4 +123,4 @@ node tests/spin.js 5        # looks for ships that sail in circles
 node tests/balance.js 1.6   # how many ships simulated players save each night
 ```
 
-For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each. A last number multiplies the ships: `node tests/balance.js 1.6 10 456 3` is Impossible, and adding `hold` or `switch` after that makes it Nightmare.
+For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each. A last number multiplies the ships: `node tests/balance.js 1.6 10 456 3` is Impossible, and `4 hold` or `4 switch` in place of the `3` is Nightmare.

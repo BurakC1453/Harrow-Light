@@ -8,9 +8,9 @@ const input = { aim: null, focus: false, turn: 0 }, keys = new Set();
 const KEY = 'harrow-light', save = { week: [], best: 0, sound: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
 // Each level keeps its own week and its own best long watch. Normal's stay where they were before there were levels.
-const LEVELS = [{ name: 'Normal', crowd: 1, note: 'The watch as Pruett kept it.' }, { name: 'Hard', crowd: 2, note: 'Twice the ships.' }, { name: 'Impossible', crowd: 3, note: 'Three times the ships.' }, { name: 'Nightmare', crowd: 3, hungry: Sim.HUNGRY, note: 'Three times the ships. The lamp burns only while you hold it lit.' }];
+const LEVELS = [{ name: 'Normal', crowd: 1, note: 'The watch as Pruett kept it.' }, { name: 'Hard', crowd: 2, note: 'Twice the ships.' }, { name: 'Impossible', crowd: 3, note: 'Three times the ships.' }, { name: 'Nightmare', crowd: 4, hungry: Sim.HUNGRY, note: 'Four times the ships. The lamp burns only while you hold it lit.' }];
 // Nightmare comes in two kinds, each with its own saves: hold the lamp lit, or work a switch and turn the ships yourself.
-const FLIP = { ...LEVELS[3], hungry: Sim.FLIP, note: 'Three times the ships, a lamp with a switch, and you turn the ships.' };
+const FLIP = { ...LEVELS[3], hungry: Sim.FLIP, note: 'Four times the ships, a lamp with a switch, and you turn the ships.' };
 const flip = () => save.level === 3 && save.kind === 'switch', touch = matchMedia('(pointer:coarse)').matches;
 if (!LEVELS[save.level]) save.level = 0;
 if (!save.runs || typeof save.runs !== 'object') save.runs = {};
@@ -61,7 +61,7 @@ function log(n) {
 }
 function longLog() {
   mode = 'log'; play(false); dawn = 0; calmSea(0); $('day').textContent = 'The long watch' + tag(); $('clock').textContent = $('tally').textContent = '';
-  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p>${picker()}<p class="note">${['Ships at the usual pace.', 'Ships come twice as often.', 'Ships come three times as often.', flip() ? 'Ships come three times as often. The lamp has a switch, and you turn the ships.' : 'Ships come three times as often. The lamp burns only while you hold it lit.'][save.level]} ${run().best ? `Your best is ${souls(run().best)} home.` : 'No watch kept yet.'}</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
+  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p>${picker()}<p class="note">${['Ships at the usual pace.', 'Ships come twice as often.', 'Ships come three times as often.', flip() ? 'Ships come four times as often. The lamp has a switch, and you turn the ships.' : 'Ships come four times as often. The lamp burns only while you hold it lit.'][save.level]} ${run().best ? `Your best is ${souls(run().best)} home.` : 'No watch kept yet.'}</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
   pick(longLog);
 }
 function begin(n) {
