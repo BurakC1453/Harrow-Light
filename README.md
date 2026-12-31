@@ -23,7 +23,7 @@ The game needs WebGL, which current browsers have on by default. It also works o
 
 1. **Ships go straight.** Left alone, a ship holds its course, even into a rock.
 2. **Your lamp follows the pointer.** A lit ship shows its name and a dotted line for where it is heading. A pink line means it will hit something.
-3. **Click a ship to turn it.** It steers round the nearest rocks, points at the harbour and holds that heading.
+3. **Click a lit ship to turn it.** A thin ring shows which one. It steers round the nearest rocks, points at the harbour and holds that heading.
 4. **Islands block the light.** You can't reach a ship behind one, so turn it before it gets there.
 5. **A ringing ship is about to strike.** Pink rings and a bell mean it needs you now.
 
@@ -35,10 +35,10 @@ One click is not a guarantee. Another island may still lie ahead, or a gale may 
 |---|---|---|---|
 | Aim the lamp | Move the pointer | Drag | Left and right arrows, or A and D |
 | Turn a ship for home | Click it | Tap it | Light it, then Enter or Y |
-| Narrow the beam | Hold the button | Hold **Narrow** | Hold Space |
+| Narrow the beam | Hold the right button | Hold **Narrow** | Hold Space |
 | Pause | **Pause** | **Pause** | Escape or P |
 
-A narrow beam reaches further and gets through fog, but burns oil. The ring round the lamp shows how much is left. If you click a ship beyond the wide beam, the lamp narrows by itself for a moment to reach it.
+A narrow beam reaches further and gets through fog, but burns oil. The ring round the lamp shows how much is left. To turn a ship beyond the wide beam, narrow the beam onto it and then click.
 
 ## The seven nights
 

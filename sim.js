@@ -225,8 +225,7 @@ const Sim = (() => {
       if (input.aim != null) { const want = clamp(wrap(input.aim - this.aim) * 9, -3.4, 3.4); this.spin += (want - this.spin) * Math.min(1, dt * 12); }
       else { const want = (input.turn || 0) * 2.4; this.spin += (want - this.spin) * Math.min(1, dt * 9); }
       this.aim = wrap(this.aim + this.spin * dt);
-      const reaching = this.ships.some(s => s.asked > this.t && !s.sees); // narrow by itself to find a ship that was called
-      const want = (input.focus || reaching) && this.oil > 0 && !this.dry ? 1 : 0;
+      const want = input.focus && this.oil > 0 && !this.dry ? 1 : 0;
       this.focus += (want - this.focus) * Math.min(1, dt * 7);
       this.oil = clamp(this.oil + (want ? -15 : 5) * dt, 0, 100);
       if (this.oil <= 0 && !this.dry) { this.dry = true; this.events.push({ type: 'dry' }); } if (this.oil > 22) this.dry = false;

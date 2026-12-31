@@ -4,7 +4,7 @@ const STORY = [
   { day: 'Monday', sky: 'Clear, light airs', log: ["Took over the watch from Pruett, who kept this lamp thirty-one years and went ashore without looking back.", "They left me the chart, half a ham and one piece of advice: the rocks don't move, so watch the ships."],
     how: 'Point the lamp at a ship. Click the ship and it turns onto a safe course for the harbour. If you don\'t, it goes straight on.' },
   { day: 'Tuesday', sky: 'Clear, herring running', log: ["The board has written. They mean to put an electric lamp on this rock, one that needs no keeper.", "I read the letter twice and used it to light the stove."],
-    how: 'Hold to narrow the beam. It reaches much further but burns oil. Click a far ship and the lamp narrows by itself to reach it. The ring round your lamp is the oil you have left.' },
+    how: 'Hold the right mouse button, the space bar or the Narrow button to narrow the beam. It reaches much further but burns oil. Light a far ship with it, then click. The ring round your lamp is the oil you have left.' },
   { day: 'Wednesday', sky: 'Fog', log: ["Fog came in about four and sat down on the water. Light goes into it and doesn't come out.", "Pruett has scratched a note on the lens housing: turn it in tight and burn through."],
     how: 'A wide beam dies in fog. A narrow one gets through.' },
   { day: 'Thursday', sky: 'Fair, excursion season', log: ["The excursion steamers have started. They go half as fast again as anything else and turn like a wardrobe.", "Ninety people on deck, most of them singing."],
