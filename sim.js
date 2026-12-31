@@ -141,7 +141,7 @@ const Sim = (() => {
   // The tank, and the speed it fills at, are the same as everywhere else. The lamp burns only while the keeper holds it lit, and the tank fills while
   // it is dark. Nobody gives orders here: a ship the lamp touches turns for home by itself.
   // With `flip` the lamp has a switch instead: it stays as it was left, and ships wait to be told, which takes a lit lamp.
-  const HUNGRY = { wide: 15, thin: 30, tank: 100, refill: 5 };
+  const HUNGRY = { wide: 15, thin: 30, tank: 100, refill: 5, douse: .5 }; // douse: seconds of light that put out a false one
   // Turning every ship by hand takes more light, so the switch has half as much oil again, and a second dark buys a second lit.
   const FLIP = { ...HUNGRY, flip: true, tank: 150, refill: 15 };
   // Harder levels put more ships in the same length of night. The tender still comes once, and last.
@@ -152,7 +152,7 @@ const Sim = (() => {
       this.map = o.map || layout(o.aspect || 1.5);
       this.night = o.night; this.endless = !!o.endless; this.crowd = o.crowd || 1;
       // Nightmare: a lamp that must be held lit, and ships that turn when it finds them.
-      this.hungry = o.hungry || null; this.lamp = true; this.out = false; this.tank = this.hungry ? this.hungry.tank : 100;
+      this.hungry = o.hungry || null; this.lamp = true; this.out = false; this.tank = this.hungry ? this.hungry.tank : 100; this.douse = this.hungry ? this.hungry.douse : 1.1;
       const n = this.rules = o.endless ? { ships: '', gap: 8, fog: 0, wreckers: 0, storm: 0 } : { ...NIGHTS[o.night] };
       this.rand = rng(o.seed ?? 1000 + o.night * 77);
       this.t = 0; this.aim = -Math.PI / 2; this.spin = 0; this.focus = 0; this.oil = this.tank; this.power = 1; this.flash = 0;
@@ -274,7 +274,7 @@ const Sim = (() => {
           const a = Math.atan2(m.light.y - k.y, m.light.x - k.x); // they stand on the side you can reach
           this.lures.push({ rock: k, x: k.x + Math.cos(a) * k.r * .5, y: k.y + Math.sin(a) * k.r * .5, heat: 0, age: 0 }); this.nextLure = n.wreckers * (.8 + r() * .5); this.events.push({ type: 'lure', rock: k });
         }
-        for (let i = this.lures.length; i--;) { const l = this.lures[i]; l.age += dt; const I = this.lightAt(l.x, l.y); l.heat = clamp(l.heat + (I > .3 ? 1 : -.25) * dt, 0, 2); if (l.heat >= 1.1) { this.lures.splice(i, 1); this.events.push({ type: 'doused', x: l.x, y: l.y }); } }
+        for (let i = this.lures.length; i--;) { const l = this.lures[i]; l.age += dt; const I = this.lightAt(l.x, l.y); l.heat = clamp(l.heat + (I > .3 ? 1 : -.25) * dt, 0, 2); if (l.heat >= this.douse) { this.lures.splice(i, 1); this.events.push({ type: 'doused', x: l.x, y: l.y }); } }
       }
 
       for (const s of [...this.ships]) {

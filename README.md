@@ -87,6 +87,8 @@ With **Switch**, the lamp stays on or off until you change it: press F, click th
 
 ![Saturday on Nightmare, with fourteen ships at sea and the lamp button on the right](docs/nightmare.jpg)
 
+False lights go out twice as fast on Nightmare: half a second in the beam is enough.
+
 There is also **The long watch**, an endless mode that ends after three wrecks.
 
 Progress is saved in your browser only. Nothing is sent anywhere.

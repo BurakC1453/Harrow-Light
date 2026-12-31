@@ -218,7 +218,7 @@ function draw(dt) {
   const dark = 1 - clamp(dawn * 1.6, 0, 1);
   if (dark > 0) { const h = map.harbour; for (const [s, c] of [[-1, '255,92,120'], [1, '120,235,190']]) glow(h.x + s * 25, h.y + 5, 24, c, .85 * dark); }
   if (dawn > .5) ink();
-  for (const l of g.lures) { const f = .75 + .25 * Math.sin(t * 17 + l.rock.r) * Math.sin(t * 7.3), a = Math.min(1, l.age * 1.5) * dark * (1 - l.heat * .6); glow(l.x, l.y, 62 * big, '150,255,90', .8 * f * a); glow(l.x, l.y, 13 * big, '240,255,200', a); if (l.heat > .02) { x.strokeStyle = '#2c6b12'; x.lineWidth = 4; x.beginPath(); x.arc(l.x, l.y, 20 * big, -1.57, -1.57 + 6.283 * Math.min(1, l.heat / 1.1)); x.stroke(); } }
+  for (const l of g.lures) { const f = .75 + .25 * Math.sin(t * 17 + l.rock.r) * Math.sin(t * 7.3), a = Math.min(1, l.age * 1.5) * dark * (1 - l.heat * .6); glow(l.x, l.y, 62 * big, '150,255,90', .8 * f * a); glow(l.x, l.y, 13 * big, '240,255,200', a); if (l.heat > .02) { x.strokeStyle = '#2c6b12'; x.lineWidth = 4; x.beginPath(); x.arc(l.x, l.y, 20 * big, -1.57, -1.57 + 6.283 * Math.min(1, l.heat / g.douse)); x.stroke(); } }
   for (const p of puffs) { p.t += dt; const a = clamp(1 - p.t / 2.6, 0, 1), I = p.lit; x.fillStyle = I > .4 ? `rgba(60,70,76,${.24 * a})` : `rgba(150,175,178,${.10 * a})`; x.beginPath(); x.arc(p.x + p.t * 4, p.y - p.t * 5, 3 + p.t * 5, 0, 7); x.fill(); } puffs = puffs.filter(p => p.t < 2.6);
   for (const s of g.ships) course(s);
   for (const s of g.ships) { if (s.kind !== 'smack' && !paused && Math.random() < dt * 7) puffs.push({ x: s.x, y: s.y, t: 0, lit: s.lit }); ship(s); }
