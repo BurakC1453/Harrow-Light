@@ -7,7 +7,12 @@ let map, game, view, mode = 'title', bot = null, paused = false, dawn = 0, clock
 const input = { aim: null, focus: false, turn: 0 }, keys = new Set();
 const KEY = 'harrow-light', save = { week: [], best: 0, sound: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
-if (!Array.isArray(save.week) || save.week.length > 7 || [...save.week].some(w => !w || !Array.isArray(w.ships))) save.week = [];
+// Each level keeps its own week and its own best long watch. Normal's stay where they were before there were levels.
+const LEVELS = [{ name: 'Normal', crowd: 1, note: 'The watch as Pruett kept it.' }, { name: 'Hard', crowd: 2, note: 'Twice the ships.' }, { name: 'Impossible', crowd: 3, note: 'Three times the ships.' }];
+if (!LEVELS[save.level]) save.level = 0;
+if (!save.runs || typeof save.runs !== 'object') save.runs = {};
+const run = () => save.level ? save.runs[save.level] ||= { week: [], best: 0 } : save, level = () => LEVELS[save.level], tag = () => save.level ? ', ' + level().name : '';
+for (const w of [save, ...Object.values(save.runs)]) if (w && (!Array.isArray(w.week) || w.week.length > 7 || [...w.week].some(n => !n || !Array.isArray(n.ships)))) w.week = [];
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const souls = n => n === 1 ? '1 soul' : n + ' souls';
@@ -32,25 +37,28 @@ function card(cls, html, acts) {
 const play = on => { document.body.classList.toggle('play', on); $('pause').hidden = !on; if (on) { $('card').hidden = true; stage.focus({ preventScroll: true }); } };
 function title() {
   mode = 'title'; play(false); dawn = 0; tracks = []; marks = []; game = new Sim.Game({ map, night: 3, seed: Date.now() % 1e6 }); bot = Sim.keeper(game, .6); for (let i = 0; i < 500; i++) game.step(.03, bot());
-  Sound.weather(0, 0); $('day').textContent = 'Harrow Light'; $('clock').textContent = $('tally').textContent = '';
-  const n = save.week.length, acts = [];
+  Sound.weather(0, 0); $('day').textContent = 'Harrow Light'; $('clock').textContent = $('tally').textContent = ''; menu();
+}
+function menu() {
+  const n = run().week.length, best = run().best, acts = [];
   if (n && n < 7) acts.push([`Go on to ${STORY[n].day}`, () => log(n)]);
   if (n === 7) acts.push(['See the week', ending]);
   acts.push([n ? 'Start the week again' : 'Take the watch', () => log(0)], ['The long watch', longLog]);
-  card('title', `<h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p>${save.best ? `<p>Your best long watch brought ${souls(save.best)} home.</p>` : ''}`, acts);
+  card('title', `<h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p><div class="levels" role="group" aria-label="Difficulty">${LEVELS.map((l, i) => `<button aria-pressed="${i === save.level}">${l.name}</button>`).join('')}</div><p class="note">${level().note}${best ? ` Your best long watch brought ${souls(best)} home.` : ''}</p>`, acts);
+  document.querySelectorAll('.levels button').forEach((b, i) => b.onclick = () => { Sound.start(); save.level = i; store(); menu(); document.querySelectorAll('.levels button')[i].focus({ preventScroll: true }); });
 }
 function calmSea(n) { game = new Sim.Game({ map, night: n }); game.queue = []; game.over = true; bot = null; marks = []; tracks = []; }
 function log(n) {
   mode = 'log'; play(false); dawn = 0; calmSea(n); const s = STORY[n];
-  $('day').textContent = s.day; $('clock').textContent = '9.00 pm'; $('tally').textContent = '';
+  $('day').textContent = s.day + tag(); $('clock').textContent = '9.00 pm'; $('tally').textContent = '';
   card('', `<h2>${s.day}</h2><p class="sky">${s.sky}</p>${s.log.map(p => `<p>${p}</p>`).join('')}<p class="how">${s.how}</p>`, [['Light the lamp', () => begin(n)], ['Leave the rock', title]]);
 }
 function longLog() {
-  mode = 'log'; play(false); dawn = 0; calmSea(0); $('day').textContent = 'The long watch'; $('clock').textContent = $('tally').textContent = '';
+  mode = 'log'; play(false); dawn = 0; calmSea(0); $('day').textContent = 'The long watch' + tag(); $('clock').textContent = $('tally').textContent = '';
   card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
 }
 function begin(n) {
-  mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = false; input.aim = null; input.turn = 0; keys.clear();
+  mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, crowd: level().crowd, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = false; input.aim = null; input.turn = 0; keys.clear();
   Sound.tune(); Sound.play('horn'); play(true);
   tips = n === 0 ? [[1, 'Hold the left button on a ship to turn it. Let go when its course is clear.'], [9, 'Leave a ship alone and it goes straight on. The dotted line shows where. Pink means rocks.'], [19, 'A ringing ship is about to strike. Click it.'], [30, 'Once a ship has turned, leave it and find the next.']]
     : n === 1 ? [[2, matchMedia('(pointer:coarse)').matches ? 'Hold Narrow with your other thumb to reach the far edges.' : 'Hold the right mouse button or the space bar to reach the far edges.']] : [];
@@ -59,22 +67,22 @@ function finish() {
   play(false); $('say').className = ''; input.focus = false; mode = 'dawn'; clock = 0; inkT = 0; Sound.weather(0, 0); Sound.play('dawn');
   const ships = game.done.map(s => ({ name: s.name, kind: s.kind, souls: s.souls, fate: s.fate, where: s.where || '', at: hour(s.at), track: s.track.filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map(p => p.map(v => +v.toFixed(3))) }));
   tracks = ships; game.rec = { home: game.home, lost: game.lost, ships };
-  if (game.endless) { game.record = game.home > save.best; save.best = Math.max(save.best, game.home); } else save.week[game.night] = game.rec, save.week.length = game.night + 1;
+  if (game.endless) { game.record = game.home > run().best; run().best = Math.max(run().best, game.home); } else run().week[game.night] = game.rec, run().week.length = game.night + 1;
   store();
 }
 const roll = ships => `<ul>${ships.map(s => `<li class="${s.fate}"><span><i>${esc(s.name)}</i>, ${s.souls} aboard</span><span>${s.fate === 'home' ? 'home ' + s.at : 'lost on ' + esc(s.where).replace(/^The/, 'the')}</span></li>`).join('')}</ul>`;
 function report() {
   mode = 'report'; const r = game.rec, n = game.night, sunk = r.ships.filter(s => s.fate === 'lost').length;
-  if (game.endless) return card('', `<h2>${souls(r.home)} home</h2><p class="sky">${game.record ? 'Your best long watch yet' : 'Your best is ' + save.best}</p><p>You kept the light for ${Math.floor(game.t / 60)} min ${Math.floor(game.t % 60)} s. ${r.ships.length - sunk} ships came in.</p>`, [['Keep it again', () => begin(-1)], ['Leave the rock', title]]);
+  if (game.endless) return card('', `<h2>${souls(r.home)} home</h2><p class="sky">${game.record ? 'Your best long watch yet' : 'Your best is ' + run().best}</p><p>You kept the light for ${Math.floor(game.t / 60)} min ${Math.floor(game.t % 60)} s. ${r.ships.length - sunk} ships came in.</p>`, [['Keep it again', () => begin(-1)], ['Leave the rock', title]]);
   const head = !sunk ? 'All home' : r.home ? `${souls(r.lost)} lost` : 'None came home';
   card('', `<h2>${head}</h2><p class="sky">${STORY[n].day} night. ${sunk ? souls(r.home) + ' brought in.' : souls(r.home) + ', and not one wet foot.'}</p>${roll(r.ships)}`,
     [n < 6 ? [`Go on to ${STORY[n + 1].day}`, () => log(n + 1)] : ['Close the log', ending], ['Keep it again', () => log(n)]]);
 }
 function ending() {
-  mode = 'end'; play(false); if (!game || game.night !== 6) calmSea(6); game.fogs = []; dawn = 1; inkT = 0; tracks = save.week.flatMap(w => w.ships); marks = [];
-  const home = save.week.reduce((a, w) => a + w.home, 0), lost = save.week.reduce((a, w) => a + w.lost, 0), t = tracks.find(s => s.kind === 'tender'), e = ENDINGS[t && t.fate === 'lost' ? 'lost' : 'home'];
-  $('day').textContent = 'The week'; $('clock').textContent = ''; $('tally').textContent = '';
-  card('', `<h2>${souls(home)} home</h2><p class="sky">${lost ? souls(lost) + ' lost' : 'Nobody lost, all week'}</p>${e.map(p => `<p>${p}</p>`).join('')}<ul>${save.week.map((w, i) => `<li class="${w.lost ? 'lost' : ''}"><span>${STORY[i].day}</span><span>${w.home} home${w.lost ? `, ${w.lost} lost` : ''}</span></li>`).join('')}</ul>`,
+  mode = 'end'; play(false); if (!game || game.night !== 6) calmSea(6); game.fogs = []; dawn = 1; inkT = 0; tracks = run().week.flatMap(w => w.ships); marks = [];
+  const home = run().week.reduce((a, w) => a + w.home, 0), lost = run().week.reduce((a, w) => a + w.lost, 0), t = tracks.find(s => s.kind === 'tender'), e = ENDINGS[t && t.fate === 'lost' ? 'lost' : 'home'];
+  $('day').textContent = 'The week' + tag(); $('clock').textContent = ''; $('tally').textContent = '';
+  card('', `<h2>${souls(home)} home</h2><p class="sky">${lost ? souls(lost) + ' lost' : 'Nobody lost, all week'}</p>${e.map(p => `<p>${p}</p>`).join('')}<ul>${run().week.map((w, i) => `<li class="${w.lost ? 'lost' : ''}"><span>${STORY[i].day}</span><span>${w.home} home${w.lost ? `, ${w.lost} lost` : ''}</span></li>`).join('')}</ul>`,
     [['Look at the chart', () => { $('card').hidden = true; mode = 'look'; say('Every course of the week. Click or press a key to come back.', 5); }], ['Leave the rock', title]]);
 }
 function pause(on) {
@@ -222,7 +230,7 @@ function tick(dt) {
     game.events.splice(0).forEach(hear); if (tips.length && game.t > tips[0][0]) say(tips.shift()[1], 6.5); Sound.weather(game.rules.storm || 0, game.fogs.length);
     const s = `${game.endless ? `${Math.floor(game.t / 60)}.${String(Math.floor(game.t % 60)).padStart(2, '0')}` : hour(game.t)}|${game.home}|${game.lost}|${game.wrecks}`;
     if (s !== hud) { hud = s; const [c] = s.split('|'); $('clock').textContent = c; $('tally').innerHTML = `${game.home} home${game.lost ? ` <i>${game.endless ? game.wrecks + ' of 3 wrecks' : game.lost + ' lost'}</i>` : ''}`; }
-    $('day').textContent = game.endless ? 'The long watch' : STORY[game.night].day;
+    $('day').textContent = (game.endless ? 'The long watch' : STORY[game.night].day) + tag();
   } else if (mode === 'dawn') { dawn = Math.min(1, dawn + dt / 3.2); game.fogs.forEach(f => f.r *= 1 - dt * .9); if (dawn > .6) inkT += dt; if (dawn >= 1 && inkT > Math.min(3.4, tracks.length * .3 + 1)) report(); }
   else inkT += dt;
 }

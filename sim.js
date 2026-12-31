@@ -137,16 +137,19 @@ const Sim = (() => {
   }
 
   const GRACE = 9; // seconds
+  // Harder levels put more ships in the same length of night. The tender still comes once, and last.
+  const crowd = (list, times) => { const one = list.endsWith('T'), a = one ? list.slice(0, -1) : list; return Array.from({ length: Math.round(a.length * times) }, (_, i) => a[Math.min(a.length - 1, i / times | 0)]).join('') + (one ? 'T' : ''); };
 
   class Game {
     constructor(o) {
       this.map = o.map || layout(o.aspect || 1.5);
-      this.night = o.night; this.endless = !!o.endless;
+      this.night = o.night; this.endless = !!o.endless; this.crowd = o.crowd || 1;
       const n = this.rules = o.endless ? { ships: '', gap: 8, fog: 0, wreckers: 0, storm: 0 } : { ...NIGHTS[o.night] };
       this.rand = rng(o.seed ?? 1000 + o.night * 77);
       this.t = 0; this.aim = -Math.PI / 2; this.spin = 0; this.focus = 0; this.oil = 100; this.power = 1; this.flash = 0;
       this.ships = []; this.done = []; this.events = []; this.fogs = []; this.lures = []; this.used = new Set();
       this.over = false; this.home = 0; this.lost = 0; this.wrecks = 0; this.nextBolt = 6; this.nextLure = 7; this.guttered = 0; this.nextGutter = 14;
+      n.ships = crowd(n.ships, this.crowd); n.gap /= this.crowd;
       this.queue = [...n.ships].map((c, i) => ({ at: 1.5 + i * n.gap + (this.rand() - .5) * 2, kind: KIND[c] }));
       this.total = this.queue.length;
       for (let i = 0; i < (n.fog || 0); i++) this.addFog(true);
@@ -313,7 +316,7 @@ const Sim = (() => {
     }
     escalate(dt) {
       const n = this.rules, r = this.rand, k = this.t / 60;
-      if (!this.queue.length) { const roll = r(); this.queue.push({ at: this.t + Math.max(3.4, 8.5 - k * .95) * (.8 + r() * .4), kind: roll < .5 ? 'smack' : roll < .82 ? 'coaster' : 'steamer' }); }
+      if (!this.queue.length) { const roll = r(); this.queue.push({ at: this.t + Math.max(3.4, 8.5 - k * .95) / this.crowd * (.8 + r() * .4), kind: roll < .5 ? 'smack' : roll < .82 ? 'coaster' : 'steamer' }); }
       if (this.fogs.length < Math.min(4, Math.floor(k / 1.1))) this.addFog();
       n.wreckers = k > 2 ? Math.max(9, 17 - k) : 0; n.storm = k > 3.2 ? Math.min(1.2, (k - 3.2) * .5) : 0;
     }

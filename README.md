@@ -60,6 +60,16 @@ At dawn the chart is drawn in daylight with the course of every ship from the ni
 
 ![The morning chart, with every ship's course](docs/dawn.jpg)
 
+### Difficulty
+
+Pick a level on the title screen. Every night lasts about as long, but more ships come at once. Each level keeps its own week and its own best long watch.
+
+| Level | Ships | On Sunday |
+|---|---|---|
+| Normal | 1× | 15 |
+| Hard | 2× | 29 |
+| Impossible | 3× | 43 |
+
 There is also **The long watch**, an endless mode that ends after three wrecks.
 
 Progress is saved in your browser only. Nothing is sent anywhere.
@@ -98,4 +108,4 @@ node tests/spin.js 5        # looks for ships that sail in circles
 node tests/balance.js 1.6   # how many ships simulated players save each night
 ```
 
-For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each.
+For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each. A last number multiplies the ships: `node tests/balance.js 1.6 10 456 3` is Impossible.
