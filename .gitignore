@@ -1,0 +1,39 @@
+# Secrets and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets.*
+*.secret
+
+# Personal and machine-specific files
+.claude/
+.mcp.json
+CLAUDE.local.md
+.vscode/
+.idea/
+*.code-workspace
+*.local
+*.local.*
+
+# Operating system files
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.lnk
+
+# Logs, caches and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+__pycache__/
+node_modules/

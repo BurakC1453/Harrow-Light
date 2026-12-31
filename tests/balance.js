@@ -1,0 +1,5 @@
+const S=require('../sim.js');const asp=+process.argv[2],N=+process.argv[3]||16;
+const bots={idle:g=>()=>({aim:0}),spin:g=>()=>({turn:.45}),half:g=>S.keeper(g,-1),good:g=>S.keeper(g,1)};
+const map=S.layout(asp);
+for(const n of (process.argv[4]||'0123456').split('').map(Number)){let row='night '+(n+1);for(const b in bots){let h=0,t=0,T=0,mx=0,why={};for(let k=0;k<N;k++){const g=new S.Game({map,night:n,seed:k*31+5});const f=bots[b](g);while(!g.over&&g.t<240)g.step(1/30,f());h+=g.done.filter(s=>s.fate=='home').length;t+=g.total;T+=g.t;mx=Math.max(mx,g.t);for(const s of g.done)if(s.fate=='lost')why[s.where]=(why[s.where]||0)+1}row+=`  ${b} ${(100*h/t).toFixed(0)}% ${(T/N).toFixed(0)}/${mx.toFixed(0)}s`;if(b=='good')row+=' '+Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,4).join(' ')}console.log(asp,row)}
+let e=[];if(!process.argv[4])for(let k=0;k<8;k++){const g=new S.Game({map,endless:true,seed:k});const f=bots.good(g);while(!g.over&&g.t<700)g.step(1/30,f());e.push(Math.round(g.t))}console.log(asp,'endless '+e.join(' '));

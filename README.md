@@ -1,1 +1,95 @@
 # Harrow Light
+
+A small browser game about keeping a lighthouse. You have the chart; the ships don't. Sweep the lamp across the dark, click the ships in danger, and bring everyone home over seven nights.
+
+No installation, no build step and no libraries: plain HTML, CSS and JavaScript.
+
+![Title screen](docs/title.jpg)
+
+## Play
+
+1. Download or clone this repository.
+2. Open `index.html` in a modern browser.
+
+The game needs WebGL, which current browsers have on by default. It also works offline, with plainer lettering, because the typeface is loaded from Google Fonts.
+
+## How it works
+
+![A ship lit by the lamp, with its course drawn ahead of it](docs/beam.jpg)
+
+1. **Ships go straight.** Left alone, a ship holds its course, even into a rock.
+2. **Your lamp follows the pointer.** A lit ship shows its name and a dotted line for where it is heading. A pink line means it will hit something.
+3. **Click a ship to turn it.** It steers round the nearest rocks, points at the harbour and holds that heading.
+4. **Islands block the light.** You can't reach a ship behind one, so turn it before it gets there.
+5. **A ringing ship is about to strike.** Pink rings and a bell mean it needs you now.
+
+One click is not a guarantee. Another island may still lie ahead, or a gale may push the ship off its line.
+
+### Controls
+
+| Action | Mouse | Touch | Keyboard |
+|---|---|---|---|
+| Aim the lamp | Move the pointer | Drag | Left and right arrows, or A and D |
+| Turn a ship for home | Click it | Tap it | Light it, then Enter or Y |
+| Narrow the beam | Hold the button | Hold **Narrow** | Hold Space |
+| Pause | **Pause** | **Pause** | Escape or P |
+
+A narrow beam reaches further and gets through fog, but burns oil. The ring round the lamp shows how much is left. If you click a ship beyond the wide beam, the lamp narrows by itself for a moment to reach it.
+
+## The seven nights
+
+| Night | What's new |
+|---|---|
+| Monday | Clear water and a few ships |
+| Tuesday | More ships; learn the narrow beam |
+| Wednesday | Fog, which swallows a wide beam |
+| Thursday | Steamers: fast, and slow to turn |
+| Friday | False green lights that lure ships onto the rocks |
+| Saturday | A gale that pushes ships sideways |
+| Sunday | Everything at once, with a failing lamp |
+
+![Friday: a steamer in the beam and a false light on The Widow](docs/false-light.jpg)
+
+At dawn the chart is drawn in daylight with the course of every ship from the night.
+
+![The morning chart, with every ship's course](docs/dawn.jpg)
+
+There is also **The long watch**, an endless mode that ends after three wrecks.
+
+Progress is saved in your browser only. Nothing is sent anywhere.
+
+## Features
+
+- [x] Seven story nights with two endings
+- [x] Endless mode with a best score
+- [x] Mouse, touch and keyboard controls
+- [x] Lighting drawn by a WebGL shader, with fog and island shadows
+- [x] All sound made in code, with no recordings
+- [x] Every ship starts within reach of the lamp, with at least 9 seconds to turn it if it is bound for a rock
+- [ ] Tested on a real phone (so far only at phone size in a desktop browser)
+
+## Project layout
+
+| File | What it does |
+|---|---|
+| `index.html` | The page and its styles |
+| `sim.js` | The rules: map, ships, steering, light, weather. Has no drawing code, so it also runs in Node |
+| `game.js` | Screens, input and everything drawn on top of the sea |
+| `light.js` | The lighting shader |
+| `chart.js` | Draws the nautical chart |
+| `sound.js` | Sea, wind, bells and thunder |
+| `story.js` | The text of the log and the endings |
+| `tests/` | Checks for the rules |
+
+## Tests
+
+The tests need [Node.js](https://nodejs.org) and nothing else.
+
+```sh
+node tests/starts.js        # every ship gets a fair start
+node tests/straight.js      # ships left alone never turn by themselves
+node tests/spin.js 5        # looks for ships that sail in circles
+node tests/balance.js 1.6   # how many ships simulated players save each night
+```
+
+For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each.
