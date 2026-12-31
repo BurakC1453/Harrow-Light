@@ -23,9 +23,11 @@ The game needs WebGL, which current browsers have on by default. It also works o
 
 1. **Ships go straight.** Left alone, a ship holds its course, even into a rock.
 2. **Your lamp follows the pointer.** A lit ship shows its name and a dotted line for where it is heading. A pink line means it will hit something.
-3. **Click a lit ship to turn it.** A thin ring shows which one. It steers round the nearest rocks, points at the harbour and holds that heading.
-4. **Islands block the light.** You can't reach a ship behind one, so turn it before it gets there.
-5. **A ringing ship is about to strike.** Pink rings and a bell mean it needs you now.
+3. **Click a lit ship to turn it.** A thin ring shows which one. A quick click makes the whole turn: it steers round the nearest rocks, points at the harbour and holds that heading.
+4. **Or hold it, and let go when the course looks right.** The ship stops turning and runs straight on. Letting go always gives a short burst of speed, once every five seconds for each ship.
+5. **Ships run faster on the way in.** With the harbour open ahead, a ship keeps up a quicker pace until it arrives.
+6. **Islands block the light.** You can't reach a ship behind one, so turn it before it gets there.
+7. **A ringing ship is about to strike.** Pink rings and a bell mean it needs you now.
 
 One click is not a guarantee. Another island may still lie ahead, or a gale may push the ship off its line.
 
@@ -34,7 +36,7 @@ One click is not a guarantee. Another island may still lie ahead, or a gale may 
 | Action | Mouse | Touch | Keyboard |
 |---|---|---|---|
 | Aim the lamp | Move the pointer | Drag | Left and right arrows, or A and D |
-| Turn a ship for home | Click it | Tap it | Light it, then Enter or Y |
+| Turn a ship | Click it, or hold and let go | Tap it, or hold and let go | Light it, then Enter or Y |
 | Narrow the beam | Hold the right button | Hold **Narrow** | Hold Space |
 | Pause | **Pause** | **Pause** | Escape or P |
 

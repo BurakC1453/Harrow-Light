@@ -52,7 +52,7 @@ function longLog() {
 function begin(n) {
   mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = false; input.aim = null; input.turn = 0; keys.clear();
   Sound.tune(); Sound.play('horn'); play(true);
-  tips = n === 0 ? [[1, 'Point the lamp at a ship and click it to turn it for home.'], [9, 'Leave a ship alone and it goes straight on. The dotted line shows where. Pink means rocks.'], [19, 'A ringing ship is about to strike. Click it.'], [30, 'Once a ship has turned, leave it and find the next.']]
+  tips = n === 0 ? [[1, 'Hold the left button on a ship to turn it. Let go when its course is clear.'], [9, 'Leave a ship alone and it goes straight on. The dotted line shows where. Pink means rocks.'], [19, 'A ringing ship is about to strike. Click it.'], [30, 'Once a ship has turned, leave it and find the next.']]
     : n === 1 ? [[2, matchMedia('(pointer:coarse)').matches ? 'Hold Narrow with your other thumb to reach the far edges.' : 'Hold the right mouse button or the space bar to reach the far edges.']] : [];
 }
 function finish() {
@@ -78,7 +78,7 @@ function ending() {
     [['Look at the chart', () => { $('card').hidden = true; mode = 'look'; say('Every course of the week. Click or press a key to come back.', 5); }], ['Leave the rock', title]]);
 }
 function pause(on) {
-  if (mode !== 'play' || paused === on) return; paused = on; input.focus = false; $('narrow').className = ''; Sound.hush(on);
+  if (mode !== 'play' || paused === on) return; paused = on; input.focus = false; if (on) game.release(); $('narrow').className = ''; Sound.hush(on);
   if (on) card('', '<h2>Paused</h2><p>The ships are holding still for you.</p>', [['Back to the lamp', () => pause(false)], ['Give up the night', () => { paused = false; title(); }]]); else { $('card').hidden = true; stage.focus({ preventScroll: true }); }
 }
 function say(t, secs = 3.6) { $('say').textContent = t; $('say').className = 'on'; sayT = secs; }
@@ -92,20 +92,20 @@ function shipAt(e) {
   for (const s of game.ships) { const d = Math.hypot(X - s.x, Y - s.y); if (d < bd) { bd = d; best = s; } }
   return best;
 }
-const tell = e => { if (mode !== 'play' || paused) return; const s = shipAt(e); if (s) game.order(s); };
+const press = e => { if (mode === 'play' && !paused) game.press(shipAt(e)); return game.grip; };
 let finger = null; const inCard = e => e.target.closest('#card,#narrow');
 stage.addEventListener('pointerdown', e => {
   if (mode === 'look') return ending(); if (inCard(e) || mode !== 'play' || e.pointerType === 'mouse') return; e.preventDefault(); stage.focus({ preventScroll: true });
-  document.body.classList.add('touch'); if (finger === null) { finger = e.pointerId; point(e); } else input.focus = true;
+  document.body.classList.add('touch'); if (finger === null) { finger = e.pointerId; point(e); press(e); } else input.focus = true;
 });
 addEventListener('pointermove', e => { if (mode === 'play' && !paused && (e.pointerType === 'mouse' || e.pointerId === finger)) { point(e); hover = e.pointerType === 'mouse' ? e : null; } });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === finger) { finger = null; if (n === 'pointerup') tell(e); } else if (e.pointerType !== 'mouse' && !$('narrow').className) input.focus = false; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === finger) { finger = null; if (n === 'pointerup' && !game.grip) press(e); game.release(); } else if (e.pointerType !== 'mouse' && !$('narrow').className) input.focus = false; });
 // The mouse has two separate jobs. Left click on a ship turns it and leaves the beam alone.
-// The right button narrows the beam for as long as it is held.
+// Holding it turns the ship only until the button comes up. The right button narrows the beam for as long as it is held.
 
 const squeeze = e => { input.focus = !!(e.buttons & 2) || keys.has(' '); };
-stage.addEventListener('mousedown', e => { if (mode !== 'play' || paused || inCard(e)) return; e.preventDefault(); stage.focus({ preventScroll: true }); point(e); if (e.button === 0) tell(e); squeeze(e); });
-addEventListener('mouseup', e => { if (mode === 'play' && !$('narrow').className) squeeze(e); });
+stage.addEventListener('mousedown', e => { if (mode !== 'play' || paused || inCard(e)) return; e.preventDefault(); stage.focus({ preventScroll: true }); point(e); if (e.button === 0) press(e); squeeze(e); });
+addEventListener('mouseup', e => { if (e.button === 0 && game) game.release(); if (mode === 'play' && !$('narrow').className) squeeze(e); });
 const nb = $('narrow'), rel = () => { nb.className = ''; input.focus = false; };
 nb.addEventListener('pointerdown', e => { e.preventDefault(); nb.className = 'held'; input.focus = true; nb.setPointerCapture(e.pointerId); }); nb.addEventListener('pointerup', rel); nb.addEventListener('pointercancel', rel);
 stage.addEventListener('contextmenu', e => e.preventDefault());
@@ -114,15 +114,15 @@ addEventListener('keydown', e => {
   if (mode === 'look') return ending(); if (mode !== 'play') return;
   if (e.key === 'Escape' || e.key === 'p') { e.preventDefault(); return pause(!paused); } if (paused || e.target.tagName === 'BUTTON') return;
   if (e.key === 'Enter' || e.key === 'y') { // turn the lit ship nearest the middle of the beam
-    e.preventDefault(); const off = s => Math.abs(Sim.wrap(Math.atan2(s.y - map.light.y, s.x - map.light.x) - game.aim)), s = game.ships.filter(s => game.waiting(s)).sort((a, b) => off(a) - off(b))[0]; if (s) game.order(s); return;
+    e.preventDefault(); if (e.repeat) return; const off = s => Math.abs(Sim.wrap(Math.atan2(s.y - map.light.y, s.x - map.light.x) - game.aim)), s = game.ships.filter(s => game.waiting(s)).sort((a, b) => off(a) - off(b))[0]; if (s) game.press(s); return;
   }
   if (/^Arrow|^ $/.test(e.key)) e.preventDefault(); keys.add(e.key.toLowerCase()); steer();
 });
-addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (mode === 'play') steer(e.key === ' '); });
+addEventListener('keyup', e => { if ((e.key === 'Enter' || e.key === 'y') && game) game.release(); keys.delete(e.key.toLowerCase()); if (mode === 'play') steer(e.key === ' '); });
 function steer(up) { const t = (keys.has('arrowright') || keys.has('d')) - (keys.has('arrowleft') || keys.has('a')); if (t || input.turn) input.aim = null; input.turn = t; if (t && !up) game.spin = t * 1.2; if (keys.has(' ')) input.focus = true; else if (up) input.focus = false; }
 $('pause').onclick = () => pause(!paused);
 const mute = () => { $('mute').textContent = save.sound ? 'Mute' : 'Unmute'; Sound.set(save.sound); }; $('mute').onclick = () => { save.sound = !save.sound; store(); Sound.start(); mute(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', () => { keys.clear(); input.focus = false; input.turn = 0; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', () => { if (game) game.release(); keys.clear(); input.focus = false; input.turn = 0; });
 
 /* what the sea has to say */
 function hear(e) {
@@ -142,9 +142,10 @@ function hull(L, w, stern) { x.beginPath(); x.moveTo(L * .52, 0); x.bezierCurveT
 function ship(s) {
   const I = clamp(s.lit * 1.3, 0, 1), L = s.len, w = L * (s.kind === 'steamer' ? .17 : .21);
   x.save(); x.translate(s.x, s.y); x.scale(big, big); x.save(); x.rotate(s.h);
-  // wake
-  x.strokeStyle = I > .4 ? `rgba(29,80,96,${.5 * I})` : 'rgba(190,220,220,.38)'; x.lineWidth = 1;
-  for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(L * (.3 - i * .34), q * w * .9); x.quadraticCurveTo(-L * (.1 + i * .4), q * w * 1.5, -L * (.75 + i * .42), q * w * (2.1 + i * .7)); x.stroke(); }
+  // wake: longer and brighter the faster the ship runs
+  const P = s.pace || 1;
+  x.strokeStyle = I > .4 ? `rgba(29,80,96,${Math.min(1, .5 * I * P)})` : `rgba(190,220,220,${Math.min(1, .38 * P)})`; x.lineWidth = P * P;
+  for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(L * (.3 - i * .34), q * w * .9); x.quadraticCurveTo(-L * (.1 + i * .4) * P, q * w * 1.5, -L * (.75 + i * .42) * P * P, q * w * (2.1 + i * .7)); x.stroke(); }
   x.globalAlpha = .5 + .5 * I;
   x.save(); x.translate(3, 4); hull(L, w, .7); x.fillStyle = 'rgba(8,24,30,.35)'; x.fill(); x.restore();
   hull(L, w, .7); x.fillStyle = s.kind === 'tender' ? '#7a1a4a' : '#22343d'; x.fill(); hull(L * .84, w * .72, .7); x.fillStyle = '#c9a871'; x.fill();

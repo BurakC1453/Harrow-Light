@@ -204,12 +204,20 @@ const Sim = (() => {
         if (!crowded && grace >= GRACE) break;
       }
       ({ x, y, h } = best);
-      const s = { kind, name, souls: T.souls[0] + Math.round(r() * (T.souls[1] - T.souls[0])), len: T.len, x, y, h, speed, sight: 0, lit: 0, track: [[x / m.W, y / m.H]], tick: 0, danger: 0, ring: 0, born: this.t };
+      const s = { kind, name, souls: T.souls[0] + Math.round(r() * (T.souls[1] - T.souls[0])), len: T.len, x, y, h, speed, sight: 0, lit: 0, track: [[x / m.W, y / m.H]], tick: 0, danger: 0, ring: 0, pace: 1, boost: 0, born: this.t };
       this.ships.push(s); this.events.push({ type: 'sighted', ship: s });
       return s;
     }
     // The keeper's word. Light lets a captain see; only a yes makes them turn. Said a moment early, it waits for the light.
-    order(s) { if (!s || s.fate) return; if (s.sees) this.obey(s); else s.asked = this.t + 2; }
+    // A quick click makes the whole turn for home. Held longer, the ship turns only until it is let go, then runs straight on.
+    // Either way, letting go gives it a short burst of speed.
+    press(s) { this.release(); if (!s || s.fate) return; this.grip = s; this.gripAt = this.t; if (s.sees) this.obey(s); else s.asked = this.t + 2; }
+    release() {
+      const s = this.grip; this.grip = null; if (!s || s.fate) return;
+      if (this.t - this.gripAt > .35 && (s.yes || s.leg || s.hold)) { s.yes = false; s.mark = s.leg = s.hold = null; s.asked = 0; this.burst(s); } else s.due = true;
+    }
+    order(s) { this.press(s); this.release(); }
+    burst(s) { s.due = false; if (this.t - (s.burstAt ?? -99) > 5) { s.burstAt = this.t; s.boost = 1; } }
     obey(s) { s.asked = 0; if (s.yes) return; s.yes = true; s.yesAt = this.t; s.mark = null; this.events.push({ type: 'aye', ship: s }); }
     // Is this ship lit, and waiting to be told what to do?
     waiting(s) { return s.sees && !s.guided && !s.yes && !s.leg && !s.hold && !(s.look && s.look.home); }
@@ -261,7 +269,8 @@ const Sim = (() => {
         // captains keep their bearings for a second or so after the light has passed
         s.sight = clamp(s.sight + (s.lit > .28 ? 5 : -.85) * dt, 0, 1);
         const sees = s.sight > .05 || dh < 130, T = TYPES[s.kind];
-        s.sees = sees; s.lured = null; if (sees && s.asked > this.t) this.obey(s);
+        s.sees = sees; s.lured = null; if (this.grip === s) s.asked = this.t + .1; if (sees && s.asked > this.t) this.obey(s);
+        if (s.due) { if (s.yes) this.burst(s); else if (!(s.asked > this.t)) s.due = false; }
         const guided = s.guided = dh < 130 || (sees && !!s.yes);
         let turn = 0, wantH = null; // nobody touches the wheel in the dark: dead ahead
         if (guided) {
@@ -285,13 +294,17 @@ const Sim = (() => {
           else { const e = 30, out = (s.x < e && Math.cos(s.h) < .1) || (s.x > m.W - e && Math.cos(s.h) > -.1) || (s.y < e && Math.sin(s.h) < .1); if (out) wantH = Math.atan2(m.harbour.y - s.y, m.harbour.x - s.x); }
         }
         if (wantH != null) turn = clamp(wrap(wantH - s.h) * 4, -1, 1) * T.turn * (s.lured ? .45 : dh < 190 && guided ? 1.7 : 1); // near home the harbour pilot helps the big ones round
-        s.h = wrap(s.h + turn * dt);
-        const slack = sees ? .25 : 1, v = s.speed * (guided && dh < 150 ? .62 : 1);
+        // A burst fades in a second and a half. With the harbour open ahead a ship keeps up a faster pace all the way.
+        // The wheel answers in step with the speed, so a fast ship turns no wider than a slow one.
+        s.boost = Math.max(0, (s.boost || 0) - dt / 1.5);
+        s.pace += ((s.homing && !s.lured ? 1.35 : 1) + .9 * s.boost - s.pace) * Math.min(1, dt * 6);
+        s.h = wrap(s.h + turn * s.pace * dt);
+        const slack = sees ? .25 : 1, v = s.speed * s.pace * (guided && dh < 150 ? .62 : 1);
         s.x += (Math.cos(s.h) * v + sx * slack) * dt; s.y += (Math.sin(s.h) * v + sy * slack) * dt;
         s.x = clamp(s.x, 2, m.W - 2); s.y = Math.max(s.y, 2);
         s.tick += dt; if (s.tick > .4) { s.tick = 0; s.track.push([s.x / m.W, s.y / m.H]); }
-        if (!(s.watch > this.t)) { s.watch = this.t + .1; s.look = this.ahead(s, 340); }
-        s.danger = s.look.hit ? clamp(1 - (s.look.d / s.speed - 1) / 7, 0, 1) : 0;
+        if (!(s.watch > this.t)) { s.watch = this.t + .1; s.look = this.ahead(s, 340); s.homing = Math.abs(wrap(Math.atan2(m.harbour.y - s.y, m.harbour.x - s.x) - s.h)) < Math.atan2(80, dh) && m.field.clear(s.x, s.y, m.harbour.x, m.harbour.y); }
+        s.danger = s.look.hit ? clamp(1 - (s.look.d / v - 1) / 7, 0, 1) : 0;
         if (s.danger > 0 && !guided) { s.ring -= dt; if (s.ring <= 0) { s.ring = 1.7 - s.danger; this.events.push({ type: 'ring', ship: s }); } }
         if (dh < 42) { this.finish(s, 'home'); continue; }
         const hit = this.strike(s.x, s.y, 5); if (hit) this.finish(s, 'lost', hit);
