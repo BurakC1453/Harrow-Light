@@ -6,7 +6,7 @@ A small browser game about keeping a lighthouse. You have the chart; the ships d
 
 No installation, no build step and no libraries: plain HTML, CSS and JavaScript.
 
-![Title screen, with the four levels](docs/title.jpg)
+![Title screen, with the four levels and the daily watch](docs/title.jpg)
 
 ## Play
 
@@ -15,7 +15,7 @@ Play it [in your browser](https://burakc1453.github.io/Harrow-Light/), or run yo
 1. Download or clone this repository.
 2. Open `index.html` in a modern browser.
 
-The game needs WebGL, which current browsers have on by default. It also works offline, with plainer lettering, because the typeface is loaded from Google Fonts.
+The game needs WebGL, which current browsers have on by default. After one visit the online version also works without a connection, and most browsers can install it like an app. A copy opened from a folder works offline too, with plainer lettering, because the typeface comes from Google Fonts.
 
 ## How it works
 
@@ -38,6 +38,7 @@ One click is not a guarantee. Another island may still lie ahead, or a gale may 
 | Aim the lamp | Move the pointer | Drag | Left and right arrows, or A and D |
 | Turn a ship | Click it, or hold and let go | Tap it, or hold and let go | Light it, then Enter or Y |
 | Narrow the beam | Hold the right button | Hold **Narrow** | Hold Space |
+| Speed up a quiet spell | **Speed up** | **Speed up** | S |
 | Pause | **Pause** | **Pause** | Escape or P |
 
 A narrow beam reaches further and gets through fog, but burns oil. The ring round the lamp shows how much is left. To turn a ship beyond the wide beam, narrow the beam onto it and then click.
@@ -91,12 +92,25 @@ False lights go out twice as fast on Nightmare: half a second in the beam is eno
 
 There is also **The long watch**, an endless mode that ends after three wrecks.
 
+### Daily watch
+
+One new night for each calendar day, with the same ships and the same weather for everyone. It plays by Normal rules. In the morning you can copy your result to send to a friend.
+
+### Medals and settings
+
+- **Medals** has 14 to earn. Nights you finished in earlier versions count.
+- **Settings** has the volume, softer lightning, and the small oil ring beside the pointer.
+- **Speed up**, or the S key, runs the night four times as fast once every ship at sea is on its way. It stops by itself when one needs you.
+
 Progress is saved in your browser only. Nothing is sent anywhere.
 
 ## Features
 
 - [x] Seven story nights with two endings
 - [x] Endless mode with a best score
+- [x] A daily watch, the same for everyone, with a result to share
+- [x] 14 medals
+- [x] Works offline and can be installed
 - [x] Mouse, touch and keyboard controls
 - [x] Lighting drawn by a WebGL shader, with fog and island shadows
 - [x] All sound made in code, with no recordings
@@ -114,6 +128,8 @@ Progress is saved in your browser only. Nothing is sent anywhere.
 | `chart.js` | Draws the nautical chart |
 | `sound.js` | Sea, wind, bells and thunder |
 | `story.js` | The text of the log and the endings |
+| `sw.js`, `manifest.json` | Offline play and installing |
+| `icon.svg`, `icon-*.png` | The icon |
 | `tests/` | Checks for the rules |
 
 ## Tests
@@ -124,6 +140,7 @@ The tests need [Node.js](https://nodejs.org) and nothing else.
 node tests/starts.js        # every ship gets a fair start
 node tests/straight.js      # ships left alone never turn by themselves
 node tests/spin.js 5        # looks for ships that sail in circles
+node tests/daily.js         # the daily watch is the same for everyone, and fair
 node tests/balance.js 1.6   # how many ships simulated players save each night
 ```
 

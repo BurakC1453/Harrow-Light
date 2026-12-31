@@ -1,13 +1,13 @@
 // Everything you hear is made here: sea, wind, bells, horn, thunder. No recordings.
 'use strict';
 const Sound = (() => {
-  let A = null, out, sea, wind, noiseBuf, on = true, step = 0;
+  let A = null, out, sea, wind, noiseBuf, on = true, vol = 1, step = 0;
   // the harbour bell plays the next note of this tune each time a ship gets home
   const TUNE = [0, 4, 7, 9, 7, 4, 2, 0, 4, 7, 12, 9, 7, 4, 2, 4, 0];
   const hz = n => 293.66 * 2 ** (n / 12);
   function start() {
     if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    A = new C(); out = A.createGain(); out.gain.value = on ? .8 : 0; const comp = A.createDynamicsCompressor(); out.connect(comp); comp.connect(A.destination);
+    A = new C(); out = A.createGain(); out.gain.value = on ? .8 * vol : 0; const comp = A.createDynamicsCompressor(); out.connect(comp); comp.connect(A.destination);
     noiseBuf = A.createBuffer(1, A.sampleRate * 4, A.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .97 + (Math.random() * 2 - 1) * .1; d[i] = b * 2.4; }
     const bed = (type, f, q, g, lfo, depth) => { const s = A.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const G = A.createGain(); G.gain.value = g; const o = A.createOscillator(), og = A.createGain(); o.frequency.value = lfo; og.gain.value = depth; o.connect(og); og.connect(G.gain); o.start(); s.connect(fl); fl.connect(G); G.connect(out); s.start(); return G; };
     sea = bed('lowpass', 520, .4, .20, .11, .08); wind = bed('bandpass', 700, 2.2, 0, .17, 0);
@@ -33,6 +33,6 @@ const Sound = (() => {
     start, play(n, x) { if (A && on && say[n]) say[n](A.currentTime + .01, x); },
     weather(storm, fog) { if (!A) return; sea.gain.setTargetAtTime(.20 + storm * .22, A.currentTime, 1); wind.gain.setTargetAtTime(storm * .32 + (fog ? .03 : 0), A.currentTime, 1.5); },
     tune() { step = 0; }, hush(p) { if (A) p ? A.suspend() : A.resume(); },
-    set(v) { on = v; if (A) out.gain.setTargetAtTime(v ? .8 : 0, A.currentTime, .05); }, get on() { return on; }
+    set(v, loud = vol) { on = v; vol = loud; if (A) out.gain.setTargetAtTime(v ? .8 * vol : 0, A.currentTime, .05); }, get on() { return on; }
   };
 })();

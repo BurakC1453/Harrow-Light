@@ -39,9 +39,9 @@ const Sim = (() => {
     tender:  { speed: 24, turn: .80, len: 32, souls: [4, 4], what: 'relief tender' }
   };
   const NAMES = {
-    smack: ['Marigold', 'Two Brothers', 'Nancy Pell', 'Petrel', 'Good Intent', 'Speedwell', 'Little Ada', 'Wren', 'Provider', 'Bonny Jean', 'Samphire', 'Kittiwake', 'Our Margaret', 'Sprat', 'Patience', 'Tern'],
-    coaster: ['Hester Vane', 'Alderney', 'Lady Moss', 'Calloway', 'Bright Penny', 'Thomas Orr', 'Winterbourne', 'Persevere', 'Eliza Crane', 'Fairlight', 'Rosamund', 'Gannet', 'Old Dominion', 'Silver Thaw'],
-    steamer: ['Princess Maud', 'City of Ely', 'Corinthia', 'Northern Star', 'Duke of Rothes', 'Empress Hilda', 'Saint Brannock', 'Aurelia'],
+    smack: ['Marigold', 'Two Brothers', 'Nancy Pell', 'Petrel', 'Good Intent', 'Speedwell', 'Little Ada', 'Wren', 'Provider', 'Bonny Jean', 'Samphire', 'Kittiwake', 'Our Margaret', 'Sprat', 'Patience', 'Tern', 'Morning Star', 'Curlew', 'Sea Pink', 'Three Sisters', 'Dunlin', 'Merry Annie', 'Plover', 'Silver Spray', 'Guillemot', 'Honest Tom'],
+    coaster: ['Hester Vane', 'Alderney', 'Lady Moss', 'Calloway', 'Bright Penny', 'Thomas Orr', 'Winterbourne', 'Persevere', 'Eliza Crane', 'Fairlight', 'Rosamund', 'Gannet', 'Old Dominion', 'Silver Thaw', 'Margaret Rose', 'Penhallow', 'Ellen Vannin', 'Caradoc', 'Annie Lisle', 'Westering', 'Tamsin Gray', 'Morwenna', 'Isolde', 'Harbinger', 'Kestrel', 'Lowland Lass', 'Grace Tully', 'Ironbridge'],
+    steamer: ['Princess Maud', 'City of Ely', 'Corinthia', 'Northern Star', 'Duke of Rothes', 'Empress Hilda', 'Saint Brannock', 'Aurelia', 'Queen Adelaide', 'Lord Tennant', 'Minerva', 'Caledonia', 'Lady Ermintrude', 'Pride of Harrow', 'Belvedere'],
     tender: ['Constance']
   };
 
@@ -147,13 +147,23 @@ const Sim = (() => {
   // Harder levels put more ships in the same length of night. The tender still comes once, and last.
   const crowd = (list, times) => { const one = list.endsWith('T'), a = one ? list.slice(0, -1) : list; return Array.from({ length: Math.round(a.length * times) }, (_, i) => a[Math.min(a.length - 1, i / times | 0)]).join('') + (one ? 'T' : ''); };
 
+  // One night for each calendar day, the same ships and weather for everybody. `day` is a date such as 2026-12-31.
+  function daily(day) {
+    const seed = [...day].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) >>> 0, 7), r = rng(seed), rules = { gap: 3 + r() * .6 }, sky = [];
+    rules.ships = Array.from({ length: 22 + Math.floor(r() * 7) }, () => { const q = r(); return q < .42 ? 's' : q < .8 ? 'c' : 'S'; }).join('');
+    const weather = [['fog', 'fog', 2 + Math.floor(r() * 2)], ['wreckers', 'false lights', 9], ['storm', 'a gale', .8], ['gutter', 'a failing lamp', 1]];
+    for (let n = 1 + Math.floor(r() * 2.4); n--;) { const [k, name, v] = weather.splice(Math.floor(r() * weather.length), 1)[0]; rules[k] = v; sky.push(name); }
+    const s = sky.length > 1 ? sky.slice(0, -1).join(', ') + ' and ' + sky.at(-1) : sky[0]; return { seed, rules, sky: s[0].toUpperCase() + s.slice(1) };
+  }
+
   class Game {
     constructor(o) {
       this.map = o.map || layout(o.aspect || 1.5);
       this.night = o.night; this.endless = !!o.endless; this.crowd = o.crowd || 1;
       // Nightmare: a lamp that must be held lit, and ships that turn when it finds them.
       this.hungry = o.hungry || null; this.lamp = true; this.out = false; this.tank = this.hungry ? this.hungry.tank : 100; this.douse = this.hungry ? this.hungry.douse : 1.1;
-      const n = this.rules = o.endless ? { ships: '', gap: 8, fog: 0, wreckers: 0, storm: 0 } : { ...NIGHTS[o.night] };
+      this.fixed = o.rules ? o.seed : null; this.count = 0;
+      const n = this.rules = o.rules ? { ...o.rules } : o.endless ? { ships: '', gap: 8, fog: 0, wreckers: 0, storm: 0 } : { ...NIGHTS[o.night] };
       this.rand = rng(o.seed ?? 1000 + o.night * 77);
       this.t = 0; this.aim = -Math.PI / 2; this.spin = 0; this.focus = 0; this.oil = this.tank; this.power = 1; this.flash = 0;
       this.ships = []; this.done = []; this.events = []; this.fogs = []; this.lures = []; this.used = new Set();
@@ -203,8 +213,9 @@ const Sim = (() => {
       return 1e9;
     }
     spawn(kind) {
-      const r = this.rand, m = this.map, T = TYPES[kind], tall = m.H / (m.W + m.H);
-      const pool = NAMES[kind].filter(n => !this.used.has(n)), name = pool.length ? pool[r() * pool.length | 0] : NAMES[kind][r() * NAMES[kind].length | 0]; this.used.add(name);
+      // on a daily watch each ship has its own dice, so nothing the keeper does changes who comes next
+      const r = this.fixed == null ? this.rand : rng(this.fixed + ++this.count * 7919), m = this.map, T = TYPES[kind], tall = m.H / (m.W + m.H);
+      const all = NAMES[kind], unused = all.filter(n => !this.used.has(n)), ashore = all.filter(n => !this.ships.some(s => s.name === n)), pool = unused.length ? unused : ashore.length ? ashore : all, name = pool[r() * pool.length | 0]; this.used.add(name);
       const speed = T.speed * (.93 + r() * .14); let x, y, h, best = null;
       // Every ship must start where the lamp can reach it, and if it is bound for a rock there must be
       // time to put that right. Keep looking until a fair place turns up; failing that, take the fairest seen.
@@ -365,6 +376,6 @@ const Sim = (() => {
       return target ? { aim: Math.atan2(target.y - g.map.light.y, target.x - g.map.light.x), focus: hold } : { aim: g.aim + .3 };
     };
   }
-  return { Game, layout, open, GRACE, HUNGRY, FLIP, keeper, TYPES, NIGHTS, ROCKS, coast, HARBOUR, LIGHT, clamp, smooth, wrap, rng };
+  return { Game, daily, layout, open, GRACE, HUNGRY, FLIP, keeper, TYPES, NIGHTS, ROCKS, coast, HARBOUR, LIGHT, clamp, smooth, wrap, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

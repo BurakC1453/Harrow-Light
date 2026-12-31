@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Harrow Light</title>
-<meta name="claude:search" content="Harrow Light is a lighthouse keeper game played on a nautical chart at night. The player sweeps and narrows a beam of light so ships can see to steer past rocks, fog, storms and false lights, over a seven-night story with an endless mode. It looks like an old engraved sea chart that the lamp reveals. Arcade strategy, browser game.">
+<meta name="claude:search" content="Harrow Light is a lighthouse keeper game played on a nautical chart at night. The player sweeps and narrows a beam of light so ships can see to steer past rocks, fog, storms and false lights, over a seven-night story, an endless mode and one new daily night, with medals to earn. It looks like an old engraved sea chart that the lamp reveals. Arcade strategy, browser game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Keep a lighthouse for seven nights. Sweep the lamp across the dark, turn the ships in danger, and bring everyone home.">
+<meta name="theme-color" content="#07191e">
+<meta property="og:type" content="website"><meta property="og:title" content="Harrow Light"><meta property="og:description" content="You have the chart. The ships don't. Seven nights to light them home.">
+<meta property="og:url" content="https://burakc1453.github.io/Harrow-Light/"><meta property="og:image" content="https://burakc1453.github.io/Harrow-Light/docs/title.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
@@ -19,6 +24,7 @@ header b{font-size:20px;white-space:nowrap}
 #tally i{color:#ff9cc6;font-style:normal}
 header button{white-space:nowrap;background:none;border:0;color:inherit;font:inherit;min-width:44px;height:44px;padding:0 10px;cursor:pointer;border-radius:3px}
 header button:hover{background:#ffffff14}
+#medals,#settings{display:none}.home #medals,.home #settings{display:block}
 #stage{position:relative;overflow:hidden;touch-action:none;cursor:crosshair}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offset:2px}
@@ -29,6 +35,7 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 #narrow.held{background:var(--paper);color:var(--ink)}
 #lamp{position:absolute;right:24px;bottom:192px;width:76px;height:76px;padding:0;border-radius:50%;border:2px solid var(--paper);background:#07191ecc;color:var(--paper);font:inherit;font-size:16px;line-height:1.1;display:none;touch-action:none;cursor:pointer}
 .touch.play #narrow,.play.flip #lamp{display:block}
+#fast{position:absolute;right:16px;bottom:20px;min-height:44px;padding:0 18px;border:1.5px solid var(--paper);border-radius:22px;background:#07191ecc;color:var(--paper);font:inherit;touch-action:none;cursor:pointer}
 #card{position:absolute;color:var(--ink);background:var(--paper);right:clamp(16px,4vw,56px);top:50%;transform:translateY(-50%);width:min(430px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:28px 30px;outline:1px solid var(--ink);outline-offset:-8px;cursor:default;touch-action:auto}
 #card h2{font-size:34px;line-height:1.05;margin:0 0 4px}
 #card p{margin:12px 0}
@@ -56,6 +63,16 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
 #card.title .levels button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 #card .kinds{margin-top:8px}
+#card .won{display:flex;align-items:center;gap:12px;margin:14px 0;font-size:17px}
+#card .won svg,.medals svg{flex:none}
+#card .count{margin:0 0 12px;font-size:20px}
+#card .medals li{justify-content:flex-start;align-items:center;gap:14px;padding:9px 0}
+#card .medals li:not(.got){opacity:.72}
+#card .medals div{text-align:left}#card .medals b,#card .medals li div span{display:block;text-align:left}#card .medals span{font-size:15px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary::before{content:"+";width:22px}details[open] summary::before{content:"\2212"}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;margin-top:8px;font-weight:700}
+#card input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--mag)}#card input[type=checkbox]{width:24px;height:24px;accent-color:var(--mag);margin:0}
+#share{width:100%;padding:10px;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--ink);border-radius:2px;resize:none;-webkit-user-select:text;user-select:text}
 #card p.note{font-style:italic;margin:8px 0 0}
 #card.title small{font-size:15px;margin-top:20px;opacity:.85}
 [hidden]{display:none!important}
@@ -73,12 +90,13 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 </style>
 </head>
 <body>
-<header id="bar"><b id="day">Harrow Light</b><span id="clock"></span><span id="tally" aria-live="polite"></span><button id="mute">Mute</button><button id="pause" hidden>Pause</button></header>
+<header id="bar"><b id="day">Harrow Light</b><span id="clock"></span><span id="tally" aria-live="polite"></span><button id="medals">Medals</button><button id="settings">Settings</button><button id="mute">Mute</button><button id="pause" hidden>Pause</button></header>
 <main id="stage" tabindex="0" aria-label="The sea chart. Move the pointer, or use the left and right arrow keys, to aim the lamp. Click a ship, or light it and press Enter, to turn it for home. Hold the right mouse button or the space bar to narrow the beam.">
 <canvas id="gl"></canvas><canvas id="over"></canvas>
 <div id="say" role="status"></div>
 <button id="narrow">Narrow</button>
 <button id="lamp" tabindex="-1">Lamp off</button>
+<button id="fast" tabindex="-1" hidden>Speed up</button>
 <section id="card" class="title"><h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p></section>
 </main>
 <script src="sim.js"></script>
