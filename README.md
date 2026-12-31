@@ -69,6 +69,17 @@ Pick a level on the title screen, or on the long watch's own screen. Every night
 | Normal | 1× | 15 |
 | Hard | 2× | 29 |
 | Impossible | 3× | 43 |
+| Nightmare | 3× | 43 |
+
+**Nightmare** plays differently. The lamp is dark until you hold it lit, and any ship the light touches turns for home by itself, so there is no clicking on ships.
+
+| Nightmare | Mouse | Touch | Keyboard | Oil |
+|---|---|---|---|---|
+| Wide beam | Hold left | Touch the sea | Hold Enter | Burns as fast as a narrow beam on other levels |
+| Narrow beam | Hold right | Hold **Narrow** | Hold Space | Burns twice that |
+| Dark | Let go | Lift your finger | Let go | Fills up |
+
+The tank is the same size as on other levels and fills at the same speed, so light only what needs it. If it runs dry the lamp goes out, and you can light it again at any time with whatever has filled so far.
 
 There is also **The long watch**, an endless mode that ends after three wrecks.
 
@@ -108,4 +119,4 @@ node tests/spin.js 5        # looks for ships that sail in circles
 node tests/balance.js 1.6   # how many ships simulated players save each night
 ```
 
-For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each. A last number multiplies the ships: `node tests/balance.js 1.6 10 456 3` is Impossible.
+For `balance.js`, the number is the screen's width divided by its height: try `1.6` for a computer and `0.6` for a phone. Add a number of games and a list of nights to narrow it down, counting from 0: `node tests/balance.js 1.6 10 456` plays the last three nights ten times each. A last number multiplies the ships: `node tests/balance.js 1.6 10 456 3` is Impossible, and adding `hungry` after that makes it Nightmare.

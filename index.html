@@ -49,20 +49,21 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 #card.title .row .go{background:var(--paper);color:var(--ink)}
 #card.title .row button:hover{background:var(--mag);border-color:var(--mag);color:#fff}
 .levels{display:flex;width:fit-content;max-width:100%;margin-top:14px;border:1.5px solid;border-radius:2px}
-.levels button{font:inherit;min-height:44px;padding:0 18px;border:0;background:none;color:inherit;cursor:pointer}
+.levels button{font:inherit;min-height:44px;padding:0 12px;border:0;background:none;color:inherit;cursor:pointer}
 .levels button+button{border-left:1.5px solid}
 .levels button:hover{background:#8080803d}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
 #card.title .levels button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
-#card .note{font-style:italic;margin:8px 0 0}
+#card p.note{font-style:italic;margin:8px 0 0}
 #card.title small{font-size:15px;margin-top:20px;opacity:.85}
 [hidden]{display:none!important}
 @media(max-width:640px){
  header{padding:4px 4px 4px 14px;gap:4px}header b{font-size:18px}.play #clock{display:none}#clock{margin-left:8px}
- #card{top:auto;bottom:12px;right:16px;transform:none;padding:22px 24px;max-height:62%}
+ #card{top:auto;bottom:12px;right:16px;transform:none;padding:22px 24px;max-height:68%}
  #card:not(.title) .row{position:sticky;bottom:-22px;margin:8px -14px -14px;padding:10px 14px 14px;background:var(--paper);flex-wrap:nowrap}
  #card:not(.title) .row button{padding:0 12px;flex:1}
  #card h2{font-size:30px}
+ #card .levels{display:grid;grid-template-columns:1fr 1fr;width:100%}.levels button:nth-child(3){border-left:0}.levels button:nth-child(n+3){border-top:1.5px solid}
  #card.title{background:linear-gradient(0deg,#07191efa 46%,#07191e00 66%);justify-content:flex-end;padding:24px;top:auto;bottom:0;height:100%}
  #say{left:16px;right:16px;margin:auto;top:12px;bottom:auto;max-width:none;font-size:17px;text-align:center}
 }
