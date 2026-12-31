@@ -39,13 +39,16 @@ function title() {
   mode = 'title'; play(false); dawn = 0; tracks = []; marks = []; game = new Sim.Game({ map, night: 3, seed: Date.now() % 1e6 }); bot = Sim.keeper(game, .6); for (let i = 0; i < 500; i++) game.step(.03, bot());
   Sound.weather(0, 0); $('day').textContent = 'Harrow Light'; $('clock').textContent = $('tally').textContent = ''; menu();
 }
+// The three level buttons, on the title screen and before a long watch. Choosing one draws that screen again.
+const picker = () => `<div class="levels" role="group" aria-label="Difficulty">${LEVELS.map((l, i) => `<button aria-pressed="${i === save.level}">${l.name}</button>`).join('')}</div>`;
+const pick = again => document.querySelectorAll('.levels button').forEach((b, i) => b.onclick = () => { Sound.start(); save.level = i; store(); again(); document.querySelectorAll('.levels button')[i].focus({ preventScroll: true }); });
 function menu() {
   const n = run().week.length, best = run().best, acts = [];
   if (n && n < 7) acts.push([`Go on to ${STORY[n].day}`, () => log(n)]);
   if (n === 7) acts.push(['See the week', ending]);
   acts.push([n ? 'Start the week again' : 'Take the watch', () => log(0)], ['The long watch', longLog]);
-  card('title', `<h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p><div class="levels" role="group" aria-label="Difficulty">${LEVELS.map((l, i) => `<button aria-pressed="${i === save.level}">${l.name}</button>`).join('')}</div><p class="note">${level().note}${best ? ` Your best long watch brought ${souls(best)} home.` : ''}</p>`, acts);
-  document.querySelectorAll('.levels button').forEach((b, i) => b.onclick = () => { Sound.start(); save.level = i; store(); menu(); document.querySelectorAll('.levels button')[i].focus({ preventScroll: true }); });
+  card('title', `<h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p>${picker()}<p class="note">${level().note}${best ? ` Your best long watch brought ${souls(best)} home.` : ''}</p>`, acts);
+  pick(menu);
 }
 function calmSea(n) { game = new Sim.Game({ map, night: n }); game.queue = []; game.over = true; bot = null; marks = []; tracks = []; }
 function log(n) {
@@ -55,7 +58,8 @@ function log(n) {
 }
 function longLog() {
   mode = 'log'; play(false); dawn = 0; calmSea(0); $('day').textContent = 'The long watch' + tag(); $('clock').textContent = $('tally').textContent = '';
-  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
+  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p>${picker()}<p class="note">${['Ships at the usual pace.', 'Ships come twice as often.', 'Ships come three times as often.'][save.level]} ${run().best ? `Your best is ${souls(run().best)} home.` : 'No watch kept yet.'}</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
+  pick(longLog);
 }
 function begin(n) {
   mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, crowd: level().crowd, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = false; input.aim = null; input.turn = 0; keys.clear();

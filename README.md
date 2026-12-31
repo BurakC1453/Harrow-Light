@@ -62,7 +62,7 @@ At dawn the chart is drawn in daylight with the course of every ship from the ni
 
 ### Difficulty
 
-Pick a level on the title screen. Every night lasts about as long, but more ships come at once. Each level keeps its own week and its own best long watch.
+Pick a level on the title screen, or on the long watch's own screen. Every night lasts about as long, but more ships come at once. Each level keeps its own week and its own best long watch.
 
 | Level | Ships | On Sunday |
 |---|---|---|
