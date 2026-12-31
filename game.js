@@ -9,9 +9,12 @@ const KEY = 'harrow-light', save = { week: [], best: 0, sound: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
 // Each level keeps its own week and its own best long watch. Normal's stay where they were before there were levels.
 const LEVELS = [{ name: 'Normal', crowd: 1, note: 'The watch as Pruett kept it.' }, { name: 'Hard', crowd: 2, note: 'Twice the ships.' }, { name: 'Impossible', crowd: 3, note: 'Three times the ships.' }, { name: 'Nightmare', crowd: 3, hungry: Sim.HUNGRY, note: 'Three times the ships. The lamp burns only while you hold it lit.' }];
+// Nightmare comes in two kinds, each with its own saves: hold the lamp lit, or work a switch and turn the ships yourself.
+const FLIP = { ...LEVELS[3], hungry: Sim.FLIP, note: 'Three times the ships, a lamp with a switch, and you turn the ships.' };
+const flip = () => save.level === 3 && save.kind === 'switch', touch = matchMedia('(pointer:coarse)').matches;
 if (!LEVELS[save.level]) save.level = 0;
 if (!save.runs || typeof save.runs !== 'object') save.runs = {};
-const run = () => save.level ? save.runs[save.level] ||= { week: [], best: 0 } : save, level = () => LEVELS[save.level], tag = () => save.level ? ', ' + level().name : '';
+const run = () => save.level ? save.runs[flip() ? '3s' : save.level] ||= { week: [], best: 0 } : save, level = () => flip() ? FLIP : LEVELS[save.level], tag = () => save.level ? ', ' + level().name : '';
 for (const w of [save, ...Object.values(save.runs)]) if (w && (!Array.isArray(w.week) || w.week.length > 7 || [...w.week].some(n => !n || !Array.isArray(n.ships)))) w.week = [];
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -31,7 +34,7 @@ function fit() {
 function card(cls, html, acts) {
   const c = $('card'); c.className = cls; c.hidden = false; c.innerHTML = html + '<div class="row"></div>'; c.scrollTop = 0;
   const row = c.querySelector('.row'); acts.forEach(([label, fn], i) => { const b = document.createElement('button'); b.textContent = label; if (!i) b.className = 'go'; b.onclick = () => { Sound.start(); fn(); }; row.append(b); });
-  if (cls === 'title') c.insertAdjacentHTML('beforeend', `<small>${level().hungry ? 'Aim with the mouse, a finger or the arrow keys. Hold the left button, a finger or Enter to light the lamp, and the right button, Narrow or the space bar for a narrow beam. Let go to fill the oil.' : 'Aim with the mouse, a finger or the arrow keys. Click a ship, or light it and press Enter, to turn it for home. Hold the right button or the space bar to narrow the beam.'} Sound helps.</small>`);
+  if (cls === 'title') c.insertAdjacentHTML('beforeend', `<small>${flip() ? 'Aim with the mouse, a finger or the arrow keys. Press F, the mouse wheel or the lamp button to switch the lamp. Click a lit ship to turn it. Hold the right button or the space bar for a narrow beam.' : level().hungry ? 'Aim with the mouse, a finger or the arrow keys. Hold the left button, a finger or Enter to light the lamp, and the right button, Narrow or the space bar for a narrow beam. Let go to fill the oil.' : 'Aim with the mouse, a finger or the arrow keys. Click a ship, or light it and press Enter, to turn it for home. Hold the right button or the space bar to narrow the beam.'} Sound helps.</small>`);
   row.firstChild.focus({ preventScroll: true });
 }
 const play = on => { document.body.classList.toggle('play', on); $('pause').hidden = !on; if (on) { $('card').hidden = true; stage.focus({ preventScroll: true }); } };
@@ -40,8 +43,8 @@ function title() {
   Sound.weather(0, 0); $('day').textContent = 'Harrow Light'; $('clock').textContent = $('tally').textContent = ''; menu();
 }
 // The three level buttons, on the title screen and before a long watch. Choosing one draws that screen again.
-const picker = () => `<div class="levels" role="group" aria-label="Difficulty">${LEVELS.map((l, i) => `<button aria-pressed="${i === save.level}">${l.name}</button>`).join('')}</div>`;
-const pick = again => document.querySelectorAll('.levels button').forEach((b, i) => b.onclick = () => { Sound.start(); save.level = i; store(); again(); document.querySelectorAll('.levels button')[i].focus({ preventScroll: true }); });
+const picker = () => `<div class="levels" role="group" aria-label="Difficulty">${LEVELS.map((l, i) => `<button aria-pressed="${i === save.level}">${l.name}</button>`).join('')}</div>${save.level === 3 ? `<div class="levels kinds" role="group" aria-label="Lamp"><button aria-pressed="${!flip()}">Hold</button><button aria-pressed="${flip()}">Switch</button></div>` : ''}`;
+const pick = again => document.querySelectorAll('.levels button').forEach((b, i) => b.onclick = () => { Sound.start(); if (i < 4) save.level = i; else save.kind = i === 5 ? 'switch' : 'hold'; store(); again(); document.querySelectorAll('.levels button')[i].focus({ preventScroll: true }); });
 function menu() {
   const n = run().week.length, best = run().best, acts = [];
   if (n && n < 7) acts.push([`Go on to ${STORY[n].day}`, () => log(n)]);
@@ -54,19 +57,20 @@ function calmSea(n) { game = new Sim.Game({ map, night: n }); game.queue = []; g
 function log(n) {
   mode = 'log'; play(false); dawn = 0; calmSea(n); const s = STORY[n];
   $('day').textContent = s.day + tag(); $('clock').textContent = '9.00 pm'; $('tally').textContent = '';
-  card('', `<h2>${s.day}</h2><p class="sky">${s.sky}</p>${s.log.map(p => `<p>${p}</p>`).join('')}<p class="how">${level().hungry && n < 2 ? 'Hold left for a wide beam, right for a narrow one, and let go to fill the oil. Any ship the light touches turns for home by itself.' : s.how}</p>`, [['Light the lamp', () => begin(n)], ['Leave the rock', title]]);
+  card('', `<h2>${s.day}</h2><p class="sky">${s.sky}</p>${s.log.map(p => `<p>${p}</p>`).join('')}<p class="how">${flip() && n < 2 ? 'Press F to switch the lamp on and off. It burns oil whenever it is on and fills when it is off. Click a lit ship to turn it.' : level().hungry && n < 2 ? 'Hold left for a wide beam, right for a narrow one, and let go to fill the oil. Any ship the light touches turns for home by itself.' : s.how}</p>`, [['Light the lamp', () => begin(n)], ['Leave the rock', title]]);
 }
 function longLog() {
   mode = 'log'; play(false); dawn = 0; calmSea(0); $('day').textContent = 'The long watch' + tag(); $('clock').textContent = $('tally').textContent = '';
-  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p>${picker()}<p class="note">${['Ships at the usual pace.', 'Ships come twice as often.', 'Ships come three times as often.', 'Ships come three times as often. The lamp burns only while you hold it lit.'][save.level]} ${run().best ? `Your best is ${souls(run().best)} home.` : 'No watch kept yet.'}</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
+  card('', `<h2>The long watch</h2><p class="sky">Worsening</p><p>No dawn and no story. Ships keep coming, faster all the time, and the weather comes with them.</p>${picker()}<p class="note">${['Ships at the usual pace.', 'Ships come twice as often.', 'Ships come three times as often.', flip() ? 'Ships come three times as often. The lamp has a switch, and you turn the ships.' : 'Ships come three times as often. The lamp burns only while you hold it lit.'][save.level]} ${run().best ? `Your best is ${souls(run().best)} home.` : 'No watch kept yet.'}</p><p class="how">Three wrecks and the watch is over.</p>`, [['Light the lamp', () => begin(-1)], ['Leave the rock', title]]);
   pick(longLog);
 }
 function begin(n) {
-  mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, crowd: level().crowd, hungry: level().hungry, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = input.wide = false; input.aim = null; input.turn = 0; keys.clear();
+  mode = 'play'; game = new Sim.Game({ map, night: Math.max(n, 0), endless: n < 0, crowd: level().crowd, hungry: level().hungry, seed: Math.random() * 1e6 | 0 }); game.aim = -1.2; document.body.classList.toggle('flip', flip()); bot = null; marks = []; puffs = []; tracks = []; dawn = 0; paused = false; input.focus = input.wide = false; input.aim = null; input.turn = 0; keys.clear();
   Sound.tune(); Sound.play('horn'); play(true);
   tips = n === 0 ? [[1, 'Hold the left button on a ship to turn it. Let go when its course is clear.'], [9, 'Leave a ship alone and it goes straight on. The dotted line shows where. Pink means rocks.'], [19, 'A ringing ship is about to strike. Click it.'], [30, 'Once a ship has turned, leave it and find the next.']]
     : n === 1 ? [[2, matchMedia('(pointer:coarse)').matches ? 'Hold Narrow with your other thumb to reach the far edges.' : 'Hold the right mouse button or the space bar to reach the far edges.']] : [];
-  if (game.hungry) tips = matchMedia('(pointer:coarse)').matches ? [[1, 'Touch the sea to light the lamp. Any ship it finds turns for home by itself.'], [9, 'Lift your finger to put it out. The oil fills up in the dark.'], [17, 'Hold Narrow for a thin beam. It burns oil twice as fast.']]
+  if (flip()) tips = [[1, touch ? 'Tap Lamp off to save oil. The tank fills in the dark.' : 'Press F to switch the lamp off and save oil. The tank fills in the dark.'], [9, 'Turn ships yourself, but only while the lamp is on.']];
+  else if (game.hungry) tips = touch ? [[1, 'Touch the sea to light the lamp. Any ship it finds turns for home by itself.'], [9, 'Lift your finger to put it out. The oil fills up in the dark.'], [17, 'Hold Narrow for a thin beam. It burns oil twice as fast.']]
     : [[1, 'Hold the left button to light the lamp. Any ship it finds turns for home by itself.'], [9, 'Let go to put it out. The oil fills up in the dark.'], [17, 'Hold the right button for a thin beam. It burns oil twice as fast.']];
 }
 function finish() {
@@ -107,7 +111,7 @@ function shipAt(e) {
   return best;
 }
 const press = e => { if (mode === 'play' && !paused) game.press(shipAt(e)); return game.grip; };
-let finger = null; const inCard = e => e.target.closest('#card,#narrow');
+let finger = null; const inCard = e => e.target.closest('#card,#narrow,#lamp');
 stage.addEventListener('pointerdown', e => {
   if (mode === 'look') return ending(); if (inCard(e) || mode !== 'play' || e.pointerType === 'mouse') return; e.preventDefault(); stage.focus({ preventScroll: true });
   document.body.classList.add('touch'); if (finger === null) { finger = e.pointerId; point(e); press(e); input.wide = true; } else input.focus = true;
@@ -119,19 +123,20 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e
 
 // On Nightmare the left button holds the wide beam lit instead, wherever it is pressed.
 const squeeze = e => { input.focus = !!(e.buttons & 2) || keys.has(' '); input.wide = !!(e.buttons & 1) || keys.has('enter'); };
-stage.addEventListener('mousedown', e => { if (mode !== 'play' || paused || inCard(e)) return; e.preventDefault(); stage.focus({ preventScroll: true }); point(e); if (e.button === 0) press(e); squeeze(e); });
+stage.addEventListener('mousedown', e => { if (mode !== 'play' || paused || inCard(e)) return; e.preventDefault(); stage.focus({ preventScroll: true }); point(e); if (e.button === 0) press(e); if (e.button === 1) game.flick(); squeeze(e); });
 addEventListener('mouseup', e => { if (e.button === 0 && game) game.release(); if (mode === 'play' && !$('narrow').className) squeeze(e); });
 const nb = $('narrow'), rel = () => { nb.className = ''; input.focus = false; };
 nb.addEventListener('pointerdown', e => { e.preventDefault(); nb.className = 'held'; input.focus = true; nb.setPointerCapture(e.pointerId); }); nb.addEventListener('pointerup', rel); nb.addEventListener('pointercancel', rel);
+$('lamp').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play' && !paused) game.flick(); });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
 addEventListener('keydown', e => {
   if (mode === 'look') return ending(); if (mode !== 'play') return;
   if (e.key === 'Escape' || e.key === 'p') { e.preventDefault(); return pause(!paused); } if (paused || e.target.tagName === 'BUTTON') return;
   if (e.key === 'Enter' || e.key === 'y') { // turn the lit ship nearest the middle of the beam
-    e.preventDefault(); if (e.repeat) return; if (game.hungry) { keys.add('enter'); input.wide = true; return; } const off = s => Math.abs(Sim.wrap(Math.atan2(s.y - map.light.y, s.x - map.light.x) - game.aim)), s = game.ships.filter(s => game.waiting(s)).sort((a, b) => off(a) - off(b))[0]; if (s) game.press(s); return;
+    e.preventDefault(); if (e.repeat) return; if (game.hungry && !game.hungry.flip) { keys.add('enter'); input.wide = true; return; } const off = s => Math.abs(Sim.wrap(Math.atan2(s.y - map.light.y, s.x - map.light.x) - game.aim)), s = game.ships.filter(s => game.waiting(s)).sort((a, b) => off(a) - off(b))[0]; if (s) game.press(s); return;
   }
-  if (/^Arrow|^ $/.test(e.key)) e.preventDefault();  keys.add(e.key.toLowerCase()); steer();
+  if (/^Arrow|^ $/.test(e.key)) e.preventDefault();  if (e.key.toLowerCase() === 'f' && !e.repeat) game.flick(); keys.add(e.key.toLowerCase()); steer();
 });
 addEventListener('keyup', e => { if ((e.key === 'Enter' || e.key === 'y') && game) { game.release(); keys.delete('enter'); input.wide = false; } keys.delete(e.key.toLowerCase()); if (mode === 'play') steer(e.key === ' '); });
 function steer(up) { const t = (keys.has('arrowright') || keys.has('d')) - (keys.has('arrowleft') || keys.has('a')); if (t || input.turn) input.aim = null; input.turn = t; if (t && !up) game.spin = t * 1.2; if (keys.has(' ')) input.focus = true; else if (up) input.focus = false; }
@@ -146,7 +151,8 @@ function hear(e) {
   if (mode !== 'play') return; Sound.play(e.type, s && s.danger);
   if (e.type === 'home') say(`${s.name} is home with ${s.souls}`, 2.6);
   if (e.type === 'lost') say(`${s.name} struck ${e.ship.where.replace(/^The/, 'the')}, ${s.souls} aboard`, 4.5);
-  if (e.type === 'dry') say(game.hungry ? 'Out of oil. Let go and it fills. Light it again whenever you like.' : 'Out of oil. Let the lamp run wide for a while.');
+  if (e.type === 'unlit') say('Switch the lamp on first. Nobody turns in the dark.', 2.2);
+  if (e.type === 'dry') say(flip() ? touch ? 'Out of oil. It is filling. Tap Lamp on to light it early.' : 'Out of oil. It is filling. Press F to light it early.' : game.hungry ? 'Out of oil. Let go and it fills. Light it again whenever you like.' : 'Out of oil. Let the lamp run wide for a while.');
   if (e.type === 'lure' && !game.lured) { game.lured = 1; say('A false light, out on the rocks. Put yours on it.', 4); }
   if (e.type === 'sighted' && s.kind === 'tender') say('That is the Constance, with the new lamp aboard.', 5);
   if (e.type === 'over') { const g = game; setTimeout(() => { if (mode === 'play' && game === g) finish(); }, 900); };
@@ -217,7 +223,7 @@ function draw(dt) {
   for (const s of g.ships) course(s);
   for (const s of g.ships) { if (s.kind !== 'smack' && !paused && Math.random() < dt * 7) puffs.push({ x: s.x, y: s.y, t: 0, lit: s.lit }); ship(s); }
   for (const s of g.ships) if (s.danger > 0 && !s.guided) { const q = (t * (1 + s.danger)) % 1; for (const o of [q, (q + .5) % 1]) { x.strokeStyle = `rgba(255,110,175,${(1 - o) * (.35 + .65 * s.danger)})`; x.lineWidth = 2.5; x.beginPath(); x.arc(s.x, s.y, (12 + o * 30) * big, 0, 7); x.stroke(); } }
-  if (mode === 'play') { const under = hover && !paused ? shipAt(hover) : null, at = under && under.sees && !game.hungry ? under : null; stage.style.cursor = at ? 'pointer' : ''; for (const s of g.ships) ring(s, s === at); } else stage.style.cursor = '';
+  if (mode === 'play') { const under = hover && !paused ? shipAt(hover) : null, at = under && under.sees && (!game.hungry || (game.hungry.flip && !game.out)) ? under : null; stage.style.cursor = at ? 'pointer' : ''; for (const s of g.ships) ring(s, s === at); } else stage.style.cursor = '';
   if (dawn < 1) tower(); else { game.power = 0; tower(); }
   for (const m of marks) { m.t += dt; const X = m.x * map.W, Y = m.y * map.H; if (m.bad) { const a = clamp(1 - m.t / 9, 0, 1) * dark; x.fillStyle = `rgba(214,190,150,${a})`; for (let i = 0; i < 7; i++) { const q = i * 2.4, r = 5 + m.t * (1.5 + i * .5); x.save(); x.translate(X + Math.cos(q) * r, Y + Math.sin(q) * r); x.rotate(q * 3 + m.t * .2); x.fillRect(-5, -1.2, 10, 2.4); x.restore(); } if (m.t < 1.2) { x.strokeStyle = `rgba(255,92,164,${1 - m.t / 1.2})`; x.lineWidth = 5; x.beginPath(); x.arc(X, Y, m.t * 90, 0, 7); x.stroke(); } } else if (m.t < 2.2) { x.globalAlpha = 1 - m.t / 2.2; x.font = `700 ${24 * big}px ${FONT}`; x.textAlign = 'center'; x.fillStyle = '#fff6d8'; x.fillText('+' + m.n, X, Y - 26 - m.t * 22); x.globalAlpha = 1; } } marks = marks.filter(m => m.t < 9);
   if (n.storm && dark > 0) { const [wx, wy] = g.wind || [0, 0]; x.strokeStyle = `rgba(200,225,228,${.2 * dark * Math.min(1, n.storm)})`; x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 130; i++) { const a = (i * 97.13 + t * (240 + wx * 14)) % (map.W + 80) - 40, b = (i * 61.7 + t * (760 + i % 5 * 40)) % (map.H + 60) - 30; x.moveTo(a, b); x.lineTo(a - 6 - wx * .5, b - 22); } x.stroke(); }
@@ -237,6 +243,7 @@ function tick(dt) {
     game.events.splice(0).forEach(hear); if (tips.length && game.t > tips[0][0]) say(tips.shift()[1], 6.5); Sound.weather(game.rules.storm || 0, game.fogs.length);
     const s = `${game.endless ? `${Math.floor(game.t / 60)}.${String(Math.floor(game.t % 60)).padStart(2, '0')}` : hour(game.t)}|${game.home}|${game.lost}|${game.wrecks}`;
     if (s !== hud) { hud = s; const [c] = s.split('|'); $('clock').textContent = c; $('tally').innerHTML = `${game.home} home${game.lost ? ` <i>${game.endless ? game.wrecks + ' of 3 wrecks' : game.lost + ' lost'}</i>` : ''}`; }
+    if (flip()) { const w = game.out ? 'Lamp on' : 'Lamp off'; if ($('lamp').textContent !== w) $('lamp').textContent = w; }
     $('day').textContent = (game.endless ? 'The long watch' : STORY[game.night].day) + tag();
   } else if (mode === 'dawn') { dawn = Math.min(1, dawn + dt / 3.2); game.fogs.forEach(f => f.r *= 1 - dt * .9); if (dawn > .6) inkT += dt; if (dawn >= 1 && inkT > Math.min(3.4, tracks.length * .3 + 1)) report(); }
   else inkT += dt;

@@ -27,7 +27,8 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 #say.on{opacity:1}
 #narrow{position:absolute;right:16px;bottom:84px;width:92px;height:92px;border-radius:50%;border:2px solid var(--paper);background:#07191ecc;color:var(--paper);font:inherit;display:none;touch-action:none}
 #narrow.held{background:var(--paper);color:var(--ink)}
-.touch.play #narrow{display:block}
+#lamp{position:absolute;right:24px;bottom:192px;width:76px;height:76px;padding:0;border-radius:50%;border:2px solid var(--paper);background:#07191ecc;color:var(--paper);font:inherit;font-size:16px;line-height:1.1;display:none;touch-action:none;cursor:pointer}
+.touch.play #narrow,.play.flip #lamp{display:block}
 #card{position:absolute;color:var(--ink);background:var(--paper);right:clamp(16px,4vw,56px);top:50%;transform:translateY(-50%);width:min(430px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:28px 30px;outline:1px solid var(--ink);outline-offset:-8px;cursor:default;touch-action:auto}
 #card h2{font-size:34px;line-height:1.05;margin:0 0 4px}
 #card p{margin:12px 0}
@@ -42,8 +43,8 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 .row button{font:inherit;font-weight:700;min-height:46px;padding:0 20px;cursor:pointer;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:2px}
 .row button.go{background:var(--ink);color:var(--paper)}
 .row button:hover{background:var(--mag);border-color:var(--mag);color:#fff}
-#card.title{background:linear-gradient(90deg,#07191ef2,#07191ecc 70%,#07191e00);color:var(--paper);outline:0;left:0;right:auto;top:0;bottom:0;transform:none;max-height:none;width:min(600px,100%);padding:clamp(24px,6vw,64px);display:flex;flex-direction:column;justify-content:center}
-#card.title h1{font-size:clamp(52px,9vw,84px);line-height:.95;margin:0 0 18px;font-weight:700}
+#card.title{background:linear-gradient(90deg,#07191ef2,#07191ecc 70%,#07191e00);color:var(--paper);outline:0;left:0;right:auto;top:0;bottom:0;transform:none;max-height:none;width:min(600px,100%);padding:24px clamp(24px,6vw,64px);display:flex;flex-direction:column;justify-content:center}
+#card.title h1{font-size:clamp(52px,min(9vw,10vh),84px);line-height:.95;margin:0 0 18px;font-weight:700}
 #card.title p{font-size:19px;max-width:25em;margin:0 0 10px}
 #card.title .row button{color:var(--paper);border-color:var(--paper)}
 #card.title .row .go{background:var(--paper);color:var(--ink)}
@@ -54,12 +55,13 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 .levels button:hover{background:#8080803d}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
 #card.title .levels button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#card .kinds{margin-top:8px}
 #card p.note{font-style:italic;margin:8px 0 0}
 #card.title small{font-size:15px;margin-top:20px;opacity:.85}
 [hidden]{display:none!important}
 @media(max-width:640px){
  header{padding:4px 4px 4px 14px;gap:4px}header b{font-size:18px}.play #clock{display:none}#clock{margin-left:8px}
- #card{top:auto;bottom:12px;right:16px;transform:none;padding:22px 24px;max-height:68%}
+ #card{top:auto;bottom:12px;right:16px;transform:none;padding:22px 24px;max-height:75%}
  #card:not(.title) .row{position:sticky;bottom:-22px;margin:8px -14px -14px;padding:10px 14px 14px;background:var(--paper);flex-wrap:nowrap}
  #card:not(.title) .row button{padding:0 12px;flex:1}
  #card h2{font-size:30px}
@@ -76,6 +78,7 @@ button:focus-visible,#stage:focus-visible{outline:2px solid #ff9cc6;outline-offs
 <canvas id="gl"></canvas><canvas id="over"></canvas>
 <div id="say" role="status"></div>
 <button id="narrow">Narrow</button>
+<button id="lamp" tabindex="-1">Lamp off</button>
 <section id="card" class="title"><h1>Harrow Light</h1><p>You have the chart. The ships don't. Seven nights to light them home.</p></section>
 </main>
 <script src="sim.js"></script>

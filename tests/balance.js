@@ -1,4 +1,4 @@
-const S=require('../sim.js');const asp=+process.argv[2],N=+process.argv[3]||16,crowd=+process.argv[5]||1,hungry=process.argv[6]?S.HUNGRY:null;
+const S=require('../sim.js');const asp=+process.argv[2],N=+process.argv[3]||16,crowd=+process.argv[5]||1,hungry={hold:S.HUNGRY,switch:S.FLIP}[process.argv[6]];
 const bots={idle:g=>()=>({aim:0}),spin:g=>()=>({turn:.45}),half:g=>S.keeper(g,-1),good:g=>S.keeper(g,1)};
 const map=S.layout(asp);
 for(const n of (process.argv[4]||'0123456').split('').map(Number)){let row='night '+(n+1);for(const b in bots){let h=0,t=0,T=0,mx=0,why={};for(let k=0;k<N;k++){const g=new S.Game({map,night:n,seed:k*31+5,crowd,hungry});const f=bots[b](g);while(!g.over&&g.t<240)g.step(1/30,f());h+=g.done.filter(s=>s.fate=='home').length;t+=g.total;T+=g.t;mx=Math.max(mx,g.t);for(const s of g.done)if(s.fate=='lost')why[s.where]=(why[s.where]||0)+1}row+=`  ${b} ${(100*h/t).toFixed(0)}% ${(T/N).toFixed(0)}/${mx.toFixed(0)}s`;if(b=='good')row+=' '+Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,4).join(' ')}console.log(asp,row)}

@@ -140,7 +140,10 @@ const Sim = (() => {
   // Nightmare's oil, per second. Wide burns what a narrow beam burns on other levels, and narrow burns twice that.
   // The tank, and the speed it fills at, are the same as everywhere else. The lamp burns only while the keeper holds it lit, and the tank fills while
   // it is dark. Nobody gives orders here: a ship the lamp touches turns for home by itself.
+  // With `flip` the lamp has a switch instead: it stays as it was left, and ships wait to be told, which takes a lit lamp.
   const HUNGRY = { wide: 15, thin: 30, tank: 100, refill: 5 };
+  // Turning every ship by hand takes more light, so the switch has half as much oil again, and a second dark buys a second lit.
+  const FLIP = { ...HUNGRY, flip: true, tank: 150, refill: 15 };
   // Harder levels put more ships in the same length of night. The tender still comes once, and last.
   const crowd = (list, times) => { const one = list.endsWith('T'), a = one ? list.slice(0, -1) : list; return Array.from({ length: Math.round(a.length * times) }, (_, i) => a[Math.min(a.length - 1, i / times | 0)]).join('') + (one ? 'T' : ''); };
 
@@ -149,7 +152,7 @@ const Sim = (() => {
       this.map = o.map || layout(o.aspect || 1.5);
       this.night = o.night; this.endless = !!o.endless; this.crowd = o.crowd || 1;
       // Nightmare: a lamp that must be held lit, and ships that turn when it finds them.
-      this.hungry = o.hungry || null; this.tank = this.hungry ? this.hungry.tank : 100;
+      this.hungry = o.hungry || null; this.lamp = true; this.out = false; this.tank = this.hungry ? this.hungry.tank : 100;
       const n = this.rules = o.endless ? { ships: '', gap: 8, fog: 0, wreckers: 0, storm: 0 } : { ...NIGHTS[o.night] };
       this.rand = rng(o.seed ?? 1000 + o.night * 77);
       this.t = 0; this.aim = -Math.PI / 2; this.spin = 0; this.focus = 0; this.oil = this.tank; this.power = 1; this.flash = 0;
@@ -220,11 +223,12 @@ const Sim = (() => {
     // The keeper's word. Light lets a captain see; only a yes makes them turn. Said a moment early, it waits for the light.
     // A quick click makes the whole turn for home. Held longer, the ship turns only until it is let go, then runs straight on.
     // Either way, letting go gives it a short burst of speed.
-    press(s) { this.release(); if (!s || s.fate) return; if (this.hungry) return; this.grip = s; this.gripAt = this.t; if (s.sees) this.obey(s); else s.asked = this.t + 2; }
+    press(s) { this.release(); if (!s || s.fate) return; if (this.hungry && !this.hungry.flip) return; if (this.out) { this.events.push({ type: 'unlit', ship: s }); return; } this.grip = s; this.gripAt = this.t; if (s.sees) this.obey(s); else s.asked = this.t + 2; }
     release() {
       const s = this.grip; this.grip = null; if (!s || s.fate) return;
       if (this.t - this.gripAt > .35 && (s.yes || s.leg || s.hold)) { s.yes = false; s.mark = s.leg = s.hold = null; s.asked = 0; this.burst(s); } else s.due = true;
     }
+    flick() { if (!this.hungry || !this.hungry.flip) return; if (this.out) { this.dry = false; this.lamp = true; } else { this.lamp = false; this.release(); } }
     order(s) { this.press(s); this.release(); }
     burst(s) { s.due = false; if (this.t - (s.burstAt ?? -99) > 5) { s.burstAt = this.t; s.boost = 1; } }
     obey(s) { s.asked = 0; if (s.yes) return; s.yes = true; s.yesAt = this.t; s.mark = null; this.events.push({ type: 'aye', ship: s }); }
@@ -244,9 +248,9 @@ const Sim = (() => {
       this.aim = wrap(this.aim + this.spin * dt);
       const want = input.focus && this.oil > 0 && !this.dry ? 1 : 0;
       this.focus += (want - this.focus) * Math.min(1, dt * 7);
-      const u = this.hungry, on = !u || !!(input.wide || input.focus); if (u && !on) this.dry = false; const out = this.out = !on || (!!u && this.dry);
+      const u = this.hungry, on = !u || (u.flip ? this.lamp : !!(input.wide || input.focus)); if (u && !u.flip && !on) this.dry = false; const out = this.out = !on || (!!u && this.dry);
       this.oil = clamp(this.oil + (out ? u.refill : want ? (u ? -u.thin : -15) : u ? -u.wide : 5) * dt, 0, this.tank);
-      if (this.oil <= 0 && !this.dry) { this.dry = true; this.events.push({ type: 'dry' }); } if (u ? this.oil >= this.tank : this.oil > 22) this.dry = false;
+      if (this.oil <= 0 && !this.dry) { this.dry = true; if (u) this.release(); this.events.push({ type: 'dry' }); } if (u ? this.oil >= this.tank : this.oil > 22) this.dry = false;
       // a failing lamp, on the last night
       if (n.gutter) { this.nextGutter -= dt; if (this.nextGutter < 0) { this.guttered = 1.5; this.nextGutter = 13 + r() * 5; this.events.push({ type: 'gutter' }); } }
       this.guttered = Math.max(0, this.guttered - dt);
@@ -279,7 +283,7 @@ const Sim = (() => {
         // captains keep their bearings for a second or so after the light has passed
         s.sight = clamp(s.sight + (s.lit > .28 ? 5 : -.85) * dt, 0, 1);
         const sees = s.sight > .05 || dh < 130, T = TYPES[s.kind];
-        s.sees = sees; s.lured = null; if (this.grip === s) s.asked = this.t + .1; if (sees && (u ? !out && !this.flash && s.lit > .28 : s.asked > this.t)) this.obey(s);
+        s.sees = sees; s.lured = null; if (this.grip === s) s.asked = this.t + .1; if (sees && (u && !u.flip ? !out && !this.flash && s.lit > .28 : s.asked > this.t && !out)) this.obey(s);
         if (s.due) { if (s.yes) this.burst(s); else if (!(s.asked > this.t)) s.due = false; }
         const guided = s.guided = dh < 130 || (sees && !!s.yes);
         let turn = 0, wantH = null; // nobody touches the wheel in the dark: dead ahead
@@ -350,14 +354,17 @@ const Sim = (() => {
         if (target) { const d = Math.hypot(target.x - light.x, target.y - light.y); hold = (d > 500 || (g.fogs.length && g.lightAt(target.x, target.y) < .3)) && g.oil > 12; }
       }
       // finding the ship and saying yes takes a hand a moment
-      if (!g.hungry && target && target.kind && g.waiting(target)) { if (asked !== target) { asked = target; since = g.t; } if (g.t - since > .5 - .25 * skill) { g.order(target); next = Math.min(next, g.t + .3); } } else asked = null;
-      if (g.hungry) { // hold the lamp lit only on a ship or a false light that needs it
+      if ((!g.hungry || g.hungry.flip) && target && target.kind && g.waiting(target)) { if (asked !== target) { asked = target; since = g.t; } if (g.t - since > .5 - .25 * skill) { g.order(target); next = Math.min(next, g.t + .3); } } else asked = null;
+      if (g.hungry && g.hungry.flip) { // switch the lamp off while nobody needs it
+        const need = g.lures.length || g.ships.some(s => s.look && s.look.hit && !s.guided && !s.leg && !s.hold), worst = Math.max(0, ...g.ships.map(s => s.guided || s.leg || s.hold ? 0 : s.danger));
+        if (g.out ? need && g.oil > (worst > .3 ? 12 : 40) : !need) g.flick();
+      } else if (g.hungry) { // hold the lamp lit only on a ship or a false light that needs it
         if (!target) return { aim: g.aim + .3 }; const a = Math.atan2(target.y - g.map.light.y, target.x - g.map.light.x), need = !target.kind || !(target.yes || target.leg || target.hold), on = need && Math.abs(wrap(a - g.aim)) < .4;
         return { aim: a, wide: on && !hold, focus: on && hold };
       }
       return target ? { aim: Math.atan2(target.y - g.map.light.y, target.x - g.map.light.x), focus: hold } : { aim: g.aim + .3 };
     };
   }
-  return { Game, layout, open, GRACE, HUNGRY, keeper, TYPES, NIGHTS, ROCKS, coast, HARBOUR, LIGHT, clamp, smooth, wrap, rng };
+  return { Game, layout, open, GRACE, HUNGRY, FLIP, keeper, TYPES, NIGHTS, ROCKS, coast, HARBOUR, LIGHT, clamp, smooth, wrap, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
